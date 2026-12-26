@@ -1,0 +1,16 @@
+{
+  "name": "Farm Manager - Bagamoyo",
+  "short_name": "Farm",
+  "description": "Daily, weekly and monthly farm operations, water and power, cashbook and shareholders for a Bagamoyo farm.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f6f3",
+  "theme_color": "#1f5f3a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
