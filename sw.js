@@ -1,6 +1,6 @@
 /* sw.js - lets the app open and work without a signal. Bump VERSION when you change any file. */
-const VERSION = 'farm-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'app-core.js', 'app-ui.js', 'app-manager.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'farm-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'app-core.js', 'app-ui.js', 'app-manager.js', 'extra.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
