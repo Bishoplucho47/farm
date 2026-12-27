@@ -1,13 +1,16 @@
-/* sw.js - lets the app open and work without a signal. Bump VERSION when you change any file. */
-const VERSION = 'farm-v2';
+/* sw.js - offline shell. Bump VERSION when you change any file. */
+const VERSION = 'farm-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'app-core.js', 'app-ui.js', 'app-manager.js', 'extra.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;           // weather, exchange rates and GitHub always go to the network
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(caches.match(e.request).then(hit => {
-    const net = fetch(e.request).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(VERSION).then(ch => ch.put(e.request, c)); } return r; }).catch(() => hit);
+    const net = fetch(e.request).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(VERSION).then(ch => ch.put(e.request, c)); } return r; })
+      .catch(() => hit || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()));
     return hit || net;
   }));
 });

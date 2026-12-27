@@ -2,6 +2,11 @@
   'use strict';
   const App = root.App, U = App.ui, E = App.esc, FE = root.FarmEngine, FD = root.FarmData, A = U.actions;
   const SKEY = 'farm.unlocked', MK = 'farm.lockm', OK = 'farm.locko';
+  const mHash = () => localStorage.getItem(MK) || (App.S && App.S.settings && App.S.settings.pinHash) || '';
+  const oHash = () => localStorage.getItem(OK) || '';
+  const unlocked = () => sessionStorage.getItem(SKEY) || '';
+  const lockOn = () => !!(App.S && App.S.settings && App.S.settings.lockOn !== false);
+  App.isLocked = () => lockOn() && !unlocked();
 
   // ---------- styles ----------
   const CSS = '.wallwrap{position:fixed;inset:0;z-index:0;overflow:hidden}'
@@ -16,7 +21,7 @@
     + '.lockroles button{flex:1;min-height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:700 .9rem system-ui;cursor:pointer}'
     + '.lockroles button.on{background:#fff;color:#143224;border-color:#fff}'
     + '.lerr{color:#ffb4ae;font-weight:600;min-height:1.2em;margin:6px 0 0}'
-    + '.tiles{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:88px;gap:6px;max-width:560px;margin:0 auto 8px}'
+    + '.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px;gap:6px;max-width:560px;margin:0 auto 8px;grid-auto-flow:dense}'
     + '.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:6px;border-radius:2px;color:#fff;text-decoration:none;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.2)}'
     + '.tile .tv{font-size:1rem;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.tile .ts{font-size:.62rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -27,26 +32,31 @@
     + '.c-green{background:#1f7a4d}.c-blue{background:#2e75b6}.c-teal{background:#1b7f79}.c-orange{background:#c55a11}.c-purple{background:#6a4c93}.c-gray{background:#5d6f64}'
     + '.tile .tedit{position:absolute;top:3px;right:3px;display:flex;gap:2px}'
     + '.tile .tedit button{border:0;background:rgba(0,0,0,.5);color:#fff;border-radius:6px;font-size:.68rem;line-height:1;padding:4px 5px;cursor:pointer}'
+    + '.tile.tile-cal{justify-content:center;padding:4px}.tile .calwrap{width:100%;margin:0}'
     + '.calwrap{max-width:560px;margin:0 auto}.calhead{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}.calhead b{font-size:.8rem}'
-    + '.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}'
+    + '.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}'
     + '.ch{font-size:.62rem;text-align:center;color:var(--mut);font-weight:700;padding:2px 0}'
-    + '.cc{background:var(--card);border:1px solid var(--line);border-radius:7px;min-height:48px;padding:3px 4px;font:inherit;color:var(--tx);text-align:left;display:flex;flex-direction:column;gap:1px}'
+    + '.cc{background:var(--card);border:1px solid var(--line);border-radius:7px;min-height:48px;min-width:0;padding:3px 4px;font:inherit;color:var(--tx);text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden}'
     + 'button.cc{cursor:pointer}.cc.empty{border:0;background:transparent;min-height:0}'
     + '.cc b{font-size:.78rem;line-height:1.1}.cc i{font-style:normal;font-size:.6rem;line-height:1}'
     + '.cc.done{background:#d7f3e2;border-color:#8fd0ad}.cc.todo{background:#fff0c2;border-color:#e6cf85}'
-    + '.cc.fut{opacity:.45}'
-    + '.cal.mini .cc{min-height:20px;padding:1px 2px;border-radius:4px;align-items:center;font-size:.55rem}'
-    + '.cal.mini .cc b{font-size:.6rem}.cal.mini .ch{font-size:.5rem;padding:0}'
+    + '.cc.fut{opacity:.45}.cc.today{outline:2px solid var(--g);outline-offset:-2px;font-weight:800}'
+    + '.cal.mini{gap:2px}.cal.mini .cc{min-height:16px;aspect-ratio:1/1;padding:0;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.55rem}'
+    + '.cal.mini .cc b{font-size:.55rem;line-height:1}.cal.mini .cc i{display:none}'
+    + '.cal.mini .ch{font-size:.45rem;padding:0}.cal.mini .calhead{justify-content:center;margin:0 0 3px}.cal.mini .calhead b{font-size:.62rem}'
     + '.key{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:3px}'
-    + '.key.done{background:#8fd0ad}.key.todo{background:#e6cf85}.key.fut{background:#ccd}';
+    + '.key.done{background:#8fd0ad}.key.todo{background:#e6cf85}.key.fut{background:#ccd}'
+    + '.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}'
+    + '.fgrid .full{grid-column:1/-1}.fgrid .field{margin:0}'
+    + '.fgrid input,.fgrid select,.fgrid textarea{min-height:40px;padding:8px 9px;font-size:.92rem}'
+    + '.fgrid textarea{min-height:54px}.fgrid .seg button{min-height:40px;font-size:.9rem;padding:0 6px}'
+    + '.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}'
+    + '.stat{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:5px 7px;min-width:0}'
+    + '.stat small{display:block;font-size:.58rem;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.stat b{display:block;font-size:.92rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
-  // ---------- lock ----------
-  const mHash = () => (App.S && (App.S.settings.pinHash || localStorage.getItem(MK))) || '';
-  const oHash = () => localStorage.getItem(OK) || '';
-  const unlocked = () => sessionStorage.getItem(SKEY) || '';
-  const lockOn = () => !!(App.S && App.S.settings && App.S.settings.lockOn !== false);
-  App.isLocked = () => lockOn() && !unlocked();
+  // ---------- lock screen ----------
   let picked = null;
   const safe = u => E(String(u).replace(/["\\\n\r]/g, c => encodeURIComponent(c)));
   const bg = u => 'background-image:url(&quot;' + safe(u) + '&quot;)';
@@ -123,7 +133,7 @@
     for (let d = 1; d <= dim; d++, n++) {
       const iso = ym + '-' + String(d).padStart(2, '0'), rec = S.days[iso], o = C.ops.map[iso];
       const fut = iso > C.today, closed = !!(rec && rec.initials);
-      const cls = 'cc' + (fut ? ' fut' : closed ? ' done' : o ? ' todo' : '');
+      const cls = 'cc' + (fut ? ' fut' : closed ? ' done' : o ? ' todo' : '') + (iso === C.today ? ' today' : '');
       let bits = '';
       if (!mini) {
         if (o && o.rain !== null && o.rain >= 1) bits += '<i>\uD83D\uDCA7' + Math.round(o.rain) + '</i>';
@@ -135,7 +145,7 @@
     }
     while (n % 7) { cells += '<div class="cc empty"></div>'; n++; }
     const head = '<div class="calhead">' + (nav ? '<button class="btn sec sm" data-act="calMove" data-arg="-1">\u2039</button>' : '') + '<b>' + FE.MON[M - 1] + ' ' + Y + '</b>' + (nav ? '<button class="btn sec sm" data-act="calMove" data-arg="1">\u203A</button>' : '') + '</div>';
-    return '<div class="calwrap' + (mini ? ' mini' : '') + '">' + head + '<div class="cal">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<div class="ch">' + x + '</div>').join('') + cells + '</div></div>';
+    return '<div class="calwrap' + (mini ? ' mini' : '') + '">' + head + '<div class="cal' + (mini ? ' mini' : '') + '">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<div class="ch">' + x + '</div>').join('') + cells + '</div></div>';
   }
   A.calMove = function (dir) {
     const C = App.C || App.calc(), cur = App.calYM || C.today.slice(0, 7);
@@ -154,8 +164,71 @@
   }
   const log0 = U.views.log;
   U.views.log = function (C) { return calCard(C) + log0(C); };
-  const rev0 = U.views.review;
-  if (rev0) U.views.review = function (C, sub) { let h = rev0(C, sub); if (sub === 'monthly') h = calCard(C) + h; return h; };
+  const rm0 = U.review_monthly;
+  if (rm0) U.review_monthly = function (C) { return calCard(C) + rm0(C); };
+
+  // ---------- compact Today (hero + day form) ----------
+  U.heroToday = function (C) {
+    const S = App.S, L = App.live, cur = L && L.current, td = L && L.daily && L.daily[C.today];
+    const o = C.ops.map[C.today] || { phase: FE.normalFor(S.ops, C.today).phase };
+    const nrm = FE.normalFor(S.ops, C.today);
+    let h = '<div class="card" style="padding:10px 12px;margin-bottom:10px">';
+    h += '<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:nowrap">';
+    h += '<div class="sp" style="min-width:0"><div style="font-size:1.5rem;font-weight:800;line-height:1.05;white-space:nowrap">' + (cur && cur.temp !== undefined ? Math.round(cur.temp) + '\u00b0C ' + U.EMO(cur.code) : E(S.settings.farmName)) + '</div>';
+    h += '<small class="mut">' + (cur && cur.temp !== undefined ? E(FE.weatherFromCode(cur.code)) + (cur.rh !== undefined ? ' \u00b7 ' + Math.round(cur.rh) + '% RH' : '') + ' \u00b7 ' : '') + E(S.settings.location) + '</small></div>';
+    if (td) h += '<div style="text-align:right;white-space:nowrap"><small class="mut">Today</small><br><b>' + Math.round(td.tMax) + '\u00b0/' + Math.round(td.tMin) + '\u00b0</b><br><small class="mut">' + (td.rain !== null ? App.fmt(td.rain, 1) + ' mm' : 'no rain') + '</small></div>';
+    h += '</div>';
+    h += '<div class="mut" style="font-size:.76rem;margin-top:4px">' + E(o.phase) + ' \u00b7 ' + E(nrm.focus) + '</div>';
+    h += '<details style="margin:4px 0 0"><summary style="padding:4px 0;font-size:.82rem">Next 8 days forecast</summary>' + U.weatherStrip(C) + '<small class="mut">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Updates every 30 minutes while online.</small></details>';
+    return h + '</div>';
+  };
+  U.dayForm = function (C, date) {
+    const S = App.S, o = C.ops.map[date]; if (!o) return '<div class="card">That day is outside the season window.</div>';
+    const rec = S.days[date] || {}, P = 'days.' + date + '.', isToday = date === C.today, sug = o.suggested;
+    const live = App.live && App.live.daily && App.live.daily[date], autoW = live ? FE.weatherFromCode(live.code) : '';
+    const cls = /^HEAT/.test(o.says) ? 'heat' : /^HEAVY/.test(o.says) ? 'heavy' : /^DISEASE/.test(o.says) ? 'disease' : /^PLAN/.test(o.says) ? 'plan' : '';
+    const wopts = S.ops.weatherMap.map(w => w.name);
+    const t = S.ops.pumps[0] || { flow: 0, kw: 0, type: 'Electric' };
+    const stat = (lab, val) => '<div class="stat"><small>' + E(lab) + '</small><b>' + val + '</b></div>';
+    let h = '<div class="card" style="padding:12px">';
+    h += '<div class="row" style="margin-bottom:6px"><h2 class="sp" style="margin:0;font-size:1.05rem">' + (isToday ? 'Today' : E(App.dateLabel(date))) + ' \u00b7 ' + E(o.phase) + '</h2>'
+      + (o.check ? '<span title="' + E(o.check) + '">' + U.chip(o.check === 'Done' ? 'GREEN' : 'AMBER', o.check === 'Done' ? 'Done' : 'To do') + '</span>' : '') + '</div>';
+    if (o.says) h += '<div class="say ' + cls + '" style="margin:6px 0">' + E(o.says) + '</div>';
+    h += '<div class="statrow" style="margin-bottom:8px">'
+      + stat('Pump h', sug === null ? '-' : App.fmt(sug, 1))
+      + stat('Water m\u00b3', sug === null ? '-' : App.fmt(sug * t.flow, 0))
+      + stat('kWh', sug === null ? '-' : App.fmt(sug * (t.type === 'Electric' ? t.kw : 0), 1))
+      + stat('Rain mm', o.rain === null ? '-' : App.fmt(o.rain, 1))
+      + '</div>';
+    h += '<div class="fgrid">';
+    h += '<div class="full">' + U.f('Weather' + (autoW ? ' (auto: ' + autoW + ')' : ''), P + 'weather', { options: wopts, blank: autoW ? 'Use auto: ' + autoW : 'Pick the weather' }) + '</div>';
+    h += '<div class="field full"><label>Irrigation done as suggested' + (sug !== null ? ' (' + App.fmt(sug, 1) + ' h)' : '') + '?</label>' + U.seg(P + 'irrigated', [{ v: 'Yes', l: 'Yes' }, { v: 'No', l: 'No', cls: 'no' }], rec.irrigated || '') + '</div>';
+    h += U.f('Pump hours (if different)', P + 'pumpHours', { type: 'num', ph: 'e.g. 2' });
+    h += U.f('Harvest today (kg)', P + 'harvest', { type: 'num' });
+    h += '<div class="full">' + U.f('Notes / problems', P + 'notes', { type: 'area', ph: 'Anything unusual? Pests, leaks, damage...' }) + '</div>';
+    h += '</div>';
+    h += '<details style="margin:6px 0"><summary style="padding:4px 0">More details (optional)</summary><div class="fgrid">'
+      + U.f('Rain gauge (mm)', P + 'rain', { type: 'num' })
+      + U.f('Workers (usual ' + S.ops.labour.workers + ')', P + 'workers', { type: 'num' })
+      + U.f('Pests / disease', P + 'scouting', { options: ['None', 'Low', 'Medium', 'High'], blank: 'Not checked' })
+      + U.f('Block', P + 'block', { options: S.ops.blocks.map(b => b.name).filter(Boolean), blank: 'All' })
+      + U.f('Max temp (C)', P + 'tMax', { type: 'num' })
+      + U.f('Min temp (C)', P + 'tMin', { type: 'num' })
+      + U.f('Humidity (%)', P + 'humidity', { type: 'num' })
+      + U.f('Pump 2 hours', P + 'pump2', { type: 'num' })
+      + U.f('Fertiliser / fertigation', P + 'fert')
+      + U.f('Spray (product, dose)', P + 'spray')
+      + U.f('Field work done', P + 'work')
+      + U.f('Hours per worker (usual ' + S.ops.labour.hours + ')', P + 'hoursPerWorker', { type: 'num' })
+      + '</div></details>';
+    h += '<div class="row" style="margin-top:6px;gap:8px"><input data-path="' + P + 'initials" data-type="text" value="' + E(rec.initials || '') + '" maxlength="6" placeholder="Initials" style="max-width:120px;min-height:40px"><button class="btn sp" data-act="closeDay" data-date="' + date + '" style="min-height:40px">' + (rec.initials ? 'Day closed \u2713' : 'Close the day') + '</button></div>';
+    h += '</div>';
+    const tasks = FD.TASKS.filter(x => x[1] === 'Daily');
+    const done = tasks.filter(x => S.tasksDone[x[0] + '@' + date]).length;
+    h += '<details class="card" style="padding:10px 12px"><summary>Daily checklist (' + done + '/' + tasks.length + ')</summary>'
+      + tasks.map(x => { const k = x[0] + '@' + date; return '<label class="row" style="padding:4px 0"><input type="checkbox" style="width:22px;min-height:22px" data-act="tick" data-k="' + k + '"' + (S.tasksDone[k] ? ' checked' : '') + '><span class="sp">' + E(x[2]) + '</span></label>'; }).join('') + '</details>';
+    return h;
+  };
 
   // ---------- tiles ----------
   const TILES = [
@@ -182,7 +255,7 @@
   function tileCfg() {
     const s = App.S.settings;
     let cfg = Array.isArray(s.tiles)
-      ? s.tiles.filter(t => TILES.some(c => c.id === t.id)).map(t => ({ id: t.id, size: t.size || 'small', hide: !!t.hide }))
+      ? s.tiles.filter(t => TILES.some(c => c.id === t.id)).map(t => ({ id: t.id, size: (t.size === 'wide' || t.size === 'big') ? t.size : 'small', hide: !!t.hide }))
       : DEF.map(id => { const c = TILES.find(x => x.id === id); return { id, size: c.size, hide: false }; });
     const have = {}; cfg.forEach(t => { have[t.id] = 1; });
     TILES.forEach(c => { if (!have[c.id]) cfg.push({ id: c.id, size: c.size, hide: true }); });
@@ -190,6 +263,7 @@
   }
   function saveCfg(cfg) { App.S.settings.tiles = cfg; App.touchSection('settings'); App.save(); U.render(); }
   A.tilesEdit = function () { editTiles = !editTiles; U.render(); };
+  A.tileReset = function () { if (confirm('Reset tiles to the default layout?')) { delete App.S.settings.tiles; App.touchSection('settings'); App.save(); U.render(); } };
   A.tileMove = function (arg) {
     const p = String(arg).split('|'), cfg = tileCfg(), i = cfg.findIndex(t => t.id === p[0]); if (i < 0) return;
     const dir = +p[1]; let j = i + dir;
@@ -212,7 +286,7 @@
       case 'harvest': return '<div class="tv">' + App.fmt(ag.harvest, 1) + ' kg</div>';
       case 'rain': return '<div class="tv">' + App.fmt(ag.rain, 0) + ' mm</div>';
       case 'health': return '<div class="tv">' + (al.score === null ? '-' : Math.round(al.score * 100) + '%') + '</div><div class="ts">' + E((al.label || '') + ' \u00b7 ' + (al.overall || '')) + '</div>';
-      case 'calendar': return calHTML(C, App.calYM || C.today.slice(0, 7), false, true);
+      case 'calendar': return calHTML(C, C.today.slice(0, 7), false, true);
       case 'log': return '<div class="tv">' + ag.closed + '/' + ag.days + '</div><div class="ts">days closed</div>';
       case 'cashbook': return '<div class="tv">' + App.S.cashbook.filter(e => !e.deleted).length + '</div><div class="ts">entries</div>';
       case 'plan': return '<div class="tv' + (plan.totals.net < 0 ? ' neg' : '') + '">' + m0(plan.totals.net) + '</div><div class="ts">12-month plan</div>';
@@ -223,20 +297,24 @@
     }
     return '';
   }
-  function tileHTML(C, ag, t, edit) {
+  function tileHTML(C, ag, t, edit, mgr) {
     const cat = TILES.find(c => c.id === t.id); if (!cat) return '';
-    const cls = 'tile c-' + cat.color + ' s-' + (t.size || cat.size);
+    const cls = 'tile c-' + cat.color + ' s-' + (t.size || cat.size) + (t.id === 'calendar' ? ' tile-cal' : '');
     const inner = tileInner(C, ag, t.id);
     const lab = t.id === 'calendar' ? '' : '<div class="tlab">' + E(cat.name) + '</div>';
     if (edit) return '<div class="' + cls + '">' + inner + lab + '<div class="tedit"><button data-act="tileMove" data-arg="' + t.id + '|-1">\u25C0</button><button data-act="tileSize" data-arg="' + t.id + '">\u2921</button><button data-act="tileMove" data-arg="' + t.id + '|1">\u25B6</button><button data-act="tileHide" data-arg="' + t.id + '">\u2715</button></div></div>';
-    return '<a class="' + cls + '" href="' + cat.href + '">' + inner + lab + '</a>';
+    let href = cat.href; if (!mgr && href.indexOf('#/review') === 0) href = '#/today';
+    return '<a class="' + cls + '" href="' + href + '">' + inner + lab + '</a>';
   }
   function tileBoard(C) {
     const cfg = tileCfg(), ag = FE.aggregate(C.ops.list.filter(d => d.date <= C.today)), mgr = App.role === 'manager';
     const vis = cfg.filter(t => !t.hide && (mgr || !MGR[t.id])), hid = cfg.filter(t => t.hide && (mgr || !MGR[t.id]));
-    let h = '<div class="row" style="margin:2px 0 8px"><h2 class="sp">' + (editTiles ? 'Edit tiles' : (mgr ? 'Dashboard' : 'Home')) + '</h2><button class="btn ' + (editTiles ? '' : 'sec') + ' sm" data-act="tilesEdit">' + (editTiles ? 'Done' : '\u270E Tiles') + '</button></div>'
-      + '<div class="tiles">' + vis.map(t => tileHTML(C, ag, t, editTiles)).join('') + '</div>';
-    if (editTiles) h += '<p class="mut">\u25C0 \u25B6 move \u00b7 \u2921 size \u00b7 \u2715 hide</p>' + (hid.length ? '<div class="card"><h3>Hidden tiles</h3><div class="row">' + hid.map(t => { const c = TILES.find(y => y.id === t.id) || { name: t.id }; return '<button class="btn sec sm" data-act="tileShow" data-arg="' + t.id + '">+ ' + E(c.name) + '</button>'; }).join('') + '</div></div>' : '');
+    let h = '<div class="row" style="margin:2px 0 8px"><h2 class="sp">' + (editTiles ? 'Edit tiles' : (mgr ? 'Dashboard' : 'Home')) + '</h2>'
+      + (editTiles ? '<button class="btn sec sm" data-act="tileReset">Reset</button>' : '')
+      + '<button class="btn ' + (editTiles ? '' : 'sec') + ' sm" data-act="tilesEdit">' + (editTiles ? 'Done' : '\u270E Tiles') + '</button></div>'
+      + '<div class="tiles">' + vis.map(t => tileHTML(C, ag, t, editTiles, mgr)).join('') + '</div>';
+    if (editTiles) h += '<p class="mut">\u25C0 \u25B6 move \u00b7 \u2921 size \u00b7 \u2715 hide \u00b7 Done auto-packs gaps</p>'
+      + (hid.length ? '<div class="card"><h3>Hidden tiles</h3><div class="row">' + hid.map(t => { const c = TILES.find(y => y.id === t.id) || { name: t.id }; return '<button class="btn sec sm" data-act="tileShow" data-arg="' + t.id + '">+ ' + E(c.name) + '</button>'; }).join('') + '</div></div>' : '');
     return h;
   }
   const today0 = U.views.today;
@@ -246,22 +324,23 @@
 
   // ---------- settings section ----------
   function lockSection() {
-    const S = App.S.settings;
+    const S = App.S.settings, mh = mHash(), oh = oHash();
     return '<details class="card"><summary>Lock screen, passwords and wallpaper</summary>'
       + U.f('Ask for a password when the app opens', 'settings.lockOn', { type: 'bool' })
       + '<div class="grid g2">'
-      + '<div class="field"><label>Manager password ' + (S.pinHash ? '(set)' : '(not set)') + '</label><div class="row"><input id="pw_m" type="password" placeholder="New manager password" autocomplete="new-password"><button class="btn sm" data-act="pwSet" data-arg="manager">Save</button></div></div>'
-      + '<div class="field"><label>Operator password ' + (localStorage.getItem(OK) ? '(set)' : '(not set)') + '</label><div class="row"><input id="pw_o" type="password" placeholder="New operator password" autocomplete="new-password"><button class="btn sm" data-act="pwSet" data-arg="operator">Save</button></div></div></div>'
+      + '<div class="field"><label>Manager password ' + (mh ? '(set)' : '(not set)') + '</label><div class="row"><input id="pw_m" type="password" placeholder="New manager password" autocomplete="new-password"><button class="btn sm" data-act="pwSet" data-arg="manager">Save</button></div></div>'
+      + '<div class="field"><label>Operator password ' + (oh ? '(set)' : '(not set)') + '</label><div class="row"><input id="pw_o" type="password" placeholder="New operator password" autocomplete="new-password"><button class="btn sm" data-act="pwSet" data-arg="operator">Save</button></div></div></div>'
       + U.f('Lock screen wallpaper (image URL)', 'settings.wall', { ph: 'https://example.com/farm.jpg' })
       + U.f('Live wallpaper (mp4/webm video, gif, or page URL)', 'settings.wallLive', { ph: 'https://example.com/rain.mp4' })
       + (S.lockOn !== false ? '<div class="row"><button class="btn sec sm" data-act="lockNow">Lock now</button></div>' : '')
-      + '<p class="mut">Passwords stay on this phone (not in backups or sync). Closing the tab or app locks it again. Some web pages refuse to be used as a live wallpaper; mp4/gif files always work.</p></details>';
+      + '<p class="mut">Passwords stay on this phone. Closing the tab or app locks it again. Some web pages refuse to be used as a live wallpaper; mp4/gif files always work.</p></details>';
   }
   A.pwSet = function (role) {
     const v = (document.getElementById(role === 'manager' ? 'pw_m' : 'pw_o').value || '').trim();
     if (v.length < 4) { App.toast('Use at least 4 characters'); return; }
-    if (role === 'manager') { App.S.settings.pinHash = App.hash(v); localStorage.setItem(MK, App.hash(v)); App.touchSection('settings'); App.save(); }
-    else localStorage.setItem(OK, App.hash(v));
+    const h = App.hash(v);
+    if (role === 'manager') { App.S.settings.pinHash = h; localStorage.setItem(MK, h); App.touchSection('settings'); App.save(); }
+    else localStorage.setItem(OK, h);
     App.toast('Password saved'); U.render();
   };
   const set0 = U.views.settings;
@@ -270,7 +349,11 @@
   // ---------- wrap render ----------
   const render0 = U.render;
   U.render = function () {
-    if (App.S && App.S.settings && App.S.settings.lockOn === undefined) App.S.settings.lockOn = true;
+    if (App.S && App.S.settings) {
+      if (App.S.settings.lockOn === undefined) App.S.settings.lockOn = true;
+      const mh = localStorage.getItem(MK);
+      if (mh && !App.S.settings.pinHash) App.S.settings.pinHash = mh;
+    }
     if (App.isLocked()) { U.lockScreen(); return; }
     render0();
   };
