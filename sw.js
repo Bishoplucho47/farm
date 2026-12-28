@@ -1,5 +1,5 @@
 /* sw.js - offline shell. Bump VERSION when you change any file. */
-const VERSION = 'farm-v8';
+const VERSION = 'farm-v9';
 const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'app-core.js', 'app-ui.js', 'app-manager.js', 'extra.js', 'extra-ops.js', 'extra-admin.js', 'extra-polish.js', 'extra-settings.js', 'extra-icons.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
