@@ -110,9 +110,29 @@
 
   const render0 = U.render;
   U.render = function () { const r = render0.apply(this, arguments); apply(document.getElementById('app')); return r; };
+  if (typeof U.welcome === 'function') {
+    const welcome0 = U.welcome;
+    U.welcome = function () { const r = welcome0.apply(this, arguments); apply(document.getElementById('app')); return r; };
+  }
   const modal0 = U.modal;
   if (typeof modal0 === 'function') U.modal = function () { const r = modal0.apply(this, arguments); apply(document.getElementById('modal')); return r; };
   const lock0 = U.lockScreen;
   if (typeof lock0 === 'function') U.lockScreen = function () { const r = lock0.apply(this, arguments); apply(document.getElementById('app')); return r; };
-  window.addEventListener('DOMContentLoaded', function () { setTimeout(function () { apply(document.getElementById('app')); }, 80); });
+  function start() {
+    const app = document.getElementById('app');
+    apply(app);
+    if (app && typeof MutationObserver === 'function') {
+      if (window.__extraIconsObserver) window.__extraIconsObserver.disconnect();
+      const observer = new MutationObserver(function (records) {
+        for (let i = 0; i < records.length; i++) {
+          const target = records[i].target;
+          if (target && target.nodeType === 1) apply(target);
+        }
+      });
+      observer.observe(app, { childList: true, characterData: true, subtree: true });
+      window.__extraIconsObserver = observer;
+    }
+  }
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start);
+  else start();
 })(window);
