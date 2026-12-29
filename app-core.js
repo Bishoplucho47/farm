@@ -34,9 +34,43 @@
     try { App.live = JSON.parse(localStorage.getItem(LIVE_KEY) || 'null'); } catch (e) { App.live = null; }
     return !!App.S;
   };
-  App.start = function (kind) { App.S = FD.makeState(kind); App.S._u = Date.now(); localStorage.setItem(KEY, JSON.stringify(App.S)); };
+  App.start = function (kind) { App.S = FD.makeState(kind); App.S._u = Date.now(); App.live = null; try { localStorage.removeItem(LIVE_KEY); } catch (e) {} localStorage.setItem(KEY, JSON.stringify(App.S)); };
   App.setRole = r => { App.role = r; localStorage.setItem(ROLE_KEY, r); };
   App.toast = function (msg) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.className = 'toast show'; clearTimeout(App._tt); App._tt = setTimeout(() => { t.className = 'toast'; }, 2600); };
+
+  function deepMerge(base, patch) {
+    if (patch === null || patch === undefined) return patch;
+    if (Array.isArray(patch)) {
+      if (!Array.isArray(base) || base.length === 0) return JSON.parse(JSON.stringify(patch));
+      return patch.map((item, index) => {
+        if (base[index] && typeof base[index] === 'object' && item && typeof item === 'object') return deepMerge(base[index], item);
+        return item;
+      }).concat(base.slice(patch.length).map(item => JSON.parse(JSON.stringify(item))));
+    }
+    if (typeof patch !== 'object') return patch;
+    const out = Array.isArray(base) ? [] : Object.assign({}, base || {});
+    Object.keys(patch).forEach(k => {
+      if (base && typeof base[k] === 'object' && base[k] !== null && typeof patch[k] === 'object' && patch[k] !== null) out[k] = deepMerge(base[k], patch[k]);
+      else out[k] = patch[k];
+    });
+    return out;
+  }
+  App.normalizeState = function (state) {
+    if (!state || typeof state !== 'object') throw new Error('This file is not a farm backup');
+    const blank = FD.makeState('blank');
+    const merged = deepMerge(blank, state);
+    merged.settings = Object.assign({}, blank.settings, merged.settings || {});
+    merged.settings.gist = Object.assign({}, blank.settings.gist, merged.settings.gist || {});
+    merged.live = Object.assign({}, blank.live, merged.live || {});
+    merged.live.obs = Object.assign({}, blank.live.obs, (merged.live.obs || {}));
+    if (!Array.isArray(merged.cashbook)) merged.cashbook = [];
+    if (!merged.days || typeof merged.days !== 'object') merged.days = {};
+    if (!merged.weekly || typeof merged.weekly !== 'object') merged.weekly = {};
+    if (!merged.monthly || typeof merged.monthly !== 'object') merged.monthly = {};
+    if (!merged.tasksDone || typeof merged.tasksDone !== 'object') merged.tasksDone = {};
+    merged._u = Date.now();
+    return merged;
+  };
 
   // ------------------------------------------------------------------ live weather (Open-Meteo: free, no key) and exchange rates
   App.liveDaily = function () { return Object.assign({}, App.S.live.obs || {}, (App.live && App.live.daily) || {}); };
@@ -112,10 +146,20 @@
   App.exportJson = () => { const c = JSON.parse(JSON.stringify(App.S)); c.settings.gist.token = ''; App.download('farm-backup-' + App.today() + '.json', JSON.stringify(c, null, 1)); };
   App.importJson = function (text) {
     const j = JSON.parse(text); if (!j.fin || !j.ops) throw new Error('This file is not a farm backup');
-    const keep = App.S ? App.S.settings.gist : null; App.S = j; if (keep && !j.settings.gist.token) j.settings.gist = keep;
-    App.S._u = Date.now(); localStorage.setItem(KEY, JSON.stringify(App.S));
+    const keep = App.S && App.S.settings ? App.S.settings.gist : null;
+    const incomingGist = j.settings && j.settings.gist ? j.settings.gist : null;
+    App.S = App.normalizeState(j);
+    if (keep && (!incomingGist || !incomingGist.token)) App.S.settings.gist = JSON.parse(JSON.stringify(keep));
+    App.live = null;
+    try { localStorage.removeItem(LIVE_KEY); } catch (e) {}
+    localStorage.setItem(KEY, JSON.stringify(App.S));
   };
-  const csv = rows => rows.map(r => r.map(v => { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\n');
+  const csv = rows => rows.map(r => r.map(v => {
+    v = v === null || v === undefined ? '' : String(v);
+    const numeric = /^-?(?:\d+|\d*\.\d+)(?:[eE][+-]?\d+)?$/.test(v);
+    if (!numeric && /^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }).join(',')).join('\n');
   App.exportCashbookCsv = function () {
     const rows = [['Date', 'Description', 'Category', 'Shareholder', 'Quantity', 'Cost per quantity', 'Amount']];
     App.S.cashbook.filter(e => !e.deleted).forEach(e => rows.push([e.date, e.desc, e.category, e.shareholder, e.qty, e.unit, FE.entryAmt(e)]));
