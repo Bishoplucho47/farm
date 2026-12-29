@@ -1,7 +1,7 @@
 /* App-only themes and contrast over custom photos. */
 /* Glassy has two tones, chosen from the photo: dark text on light panels, or white text on dark panels. */
-html[data-theme="glass"]{--panel:255,255,255;--frost:blur(12px) brightness(1.2);--bg:#edf3ef;--card:rgba(255,255,255,.96);--glass-opacity:.8;--tx:#0b1710;--mut:#1f3027;--line:#b8c9be;--in:#fffdf4;--blue:#0f3f6e;--accent-text:#174a2d;--red:#a3150f}
-html[data-theme="glass"][data-tone="dark"]{--panel:8,18,12;--frost:blur(12px) brightness(.65);--bg:#0f1713;--card:rgba(16,28,21,.96);--tx:#fff;--mut:#e3eee7;--line:#6f8678;--in:#1b271e;--blue:#bfe0ff;--accent-text:#b4f2cc;--red:#ffc1bc}
+html[data-theme="glass"]{--panel:239,246,250;--glass-edge:rgba(255,255,255,.7);--glass-shadow:0 6px 20px rgba(11,28,40,.14),inset 0 1px rgba(255,255,255,.35);--frost:blur(16px) saturate(1.15) brightness(1.1);--bg:#edf3ef;--card:rgba(255,255,255,.96);--glass-opacity:.8;--tx:#0b1710;--mut:#1f3027;--line:#b8c9be;--in:#fffdf4;--blue:#0f3f6e;--accent-text:#174a2d;--red:#a3150f}
+html[data-theme="glass"][data-tone="dark"]{--panel:8,18,25;--glass-edge:rgba(200,225,240,.3);--glass-shadow:0 6px 20px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.1);--frost:blur(16px) saturate(1.1) brightness(.65);--bg:#0f1713;--card:rgba(16,28,21,.96);--tx:#fff;--mut:#e3eee7;--line:#6f8678;--in:#1b271e;--blue:#bfe0ff;--accent-text:#b4f2cc;--red:#ffc1bc}
 html[data-theme="white"]{--bg:#fff;--card:#fff;--tx:#111b15;--mut:#40554a;--line:#a9bcb0;--in:#f6faf7;--blue:#174e83;--accent-text:#1f5f3a}
 html[data-theme="oled"]{--bg:#000;--card:#101710;--tx:#f3fff5;--mut:#bdcfc2;--line:#596a5d;--in:#1b271e;--blue:#a1d2ff;--accent-text:#99e1b4;--red:#ff9b94}
 html[data-theme="glass"] main,html[data-theme="glass"] .welcome{background:transparent}
@@ -20,22 +20,25 @@ html[data-theme="glass"] body.no-fx main>p,html[data-theme="glass"] body.no-fx m
 html[data-theme="glass"] .card,html[data-theme="glass"] .kpi,html[data-theme="glass"] .dcell,html[data-theme="glass"] .modal .sheet,
 html[data-theme="glass"] .tabs a:not(.on),html[data-theme="glass"] main>h2,html[data-theme="glass"] main>h3,
 html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row{background:rgba(var(--panel),var(--glass-opacity));color:var(--tx)}
+html[data-theme="glass"] .card,html[data-theme="glass"] .tile,html[data-theme="glass"] .hero,
+html[data-theme="glass"] .dcell,html[data-theme="glass"] .modal .sheet{
+  border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow)
+}
+html[data-theme="glass"] .tile{border-radius:14px}
+html[data-theme="glass"] .tile .tlab{left:5px;right:5px}
 html[data-theme="glass"] main>h2,html[data-theme="glass"] main>h3,html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row{border-radius:10px;padding:8px}
 html[data-theme="glass"] .hero,html[data-theme="glass"] .tile{color:var(--tx)}
-html[data-theme="glass"] .hero{background:rgba(205,238,222,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-green{background:rgba(198,236,213,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-blue{background:rgba(204,227,250,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-teal{background:rgba(194,236,232,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-orange{background:rgba(255,221,194,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-purple{background:rgba(228,216,246,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-gray{background:rgba(222,230,225,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .hero{background:rgba(14,58,44,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .tile.c-green{background:rgba(16,74,45,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .tile.c-blue{background:rgba(22,68,112,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .tile.c-teal{background:rgba(12,76,72,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .tile.c-orange{background:rgba(120,50,8,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .tile.c-purple{background:rgba(68,46,100,var(--glass-opacity))}
-html[data-theme="glass"][data-tone="dark"] .tile.c-gray{background:rgba(52,66,58,var(--glass-opacity))}
+html[data-theme="glass"] .hero,html[data-theme="glass"] .tile.c-gray{background:rgba(var(--panel),var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-green{background:rgba(222,242,233,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-blue{background:rgba(222,236,250,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-teal{background:rgba(220,242,241,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-orange{background:rgba(250,237,222,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-purple{background:rgba(238,230,248,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-green{background:rgba(14,45,36,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-blue{background:rgba(17,38,59,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-teal{background:rgba(12,46,47,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-orange{background:rgba(55,35,25,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-purple{background:rgba(39,30,55,var(--glass-opacity))}
 html[data-theme="glass"] .hero .mut,html[data-theme="glass"] .hero small,
 html[data-theme="glass"] .tile .mut,html[data-theme="glass"] .tile small,html[data-theme="glass"] .tile .ts,html[data-theme="glass"] .tile .tlab,
 html[data-theme="glass"] .tile-cal .calhead,html[data-theme="glass"] .tile-cal .ch,html[data-theme="glass"] .tile-cal .calhead a{color:var(--tx)!important;opacity:1!important}

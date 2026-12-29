@@ -126,6 +126,21 @@ test('glassy text colour can be overridden and is remembered', () => {
   assert.equal(restored.document.documentElement['data-tone'], 'light');
 });
 
+test('light and dark glass controls preserve existing opacity and theme settings', () => {
+  const { app, store, document } = setup({}, {
+    'farm.appearance.v1': '{"theme":"glass","glassOpacity":37,"glassText":"auto"}'
+  });
+  app.ui.actions.appearanceText('white');
+  assert.equal(document.documentElement['data-tone'], 'dark');
+  assert.equal(document.documentElement.style['--glass-opacity'], '0.37');
+  assert.match(app.ui.views.app(), /White text \/ dark glass/);
+  app.ui.actions.appearanceText('dark');
+  assert.equal(document.documentElement['data-tone'], 'light');
+  assert.match(app.ui.views.app(), /Dark text \/ light glass/);
+  assert.equal(JSON.parse(store['farm.appearance.v1']).theme, 'glass');
+  assert.equal(JSON.parse(store['farm.appearance.v1']).glassOpacity, 37);
+});
+
 test('invalid saved or submitted opacity is rejected and failed saves restore the prior value', () => {
   const { app, document, dispatch, localStorage, output } = setup({}, { 'farm.appearance.v1': '{"glassOpacity":101}' });
   app.ui.render();

@@ -236,9 +236,9 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       + '<div class="field"><label for="glass-opacity">Glassy panel opacity: <output id="glass-opacity-value" for="glass-opacity">' + p.glassOpacity + '%</output></label>'
       + '<input id="glass-opacity" type="range" min="0" max="100" step="1" value="' + p.glassOpacity + '" aria-valuetext="' + p.glassOpacity + '%">'
       + '<small>0% is transparent; 100% is opaque. Low opacity can make text harder to read.</small></div>'
-      + '<div class="field"><label>Glassy text colour</label><div class="row">'
-      + [['auto', 'Auto'], ['dark', 'Dark text'], ['white', 'White text']].map(o => '<button class="btn ' + (p.glassText === o[0] ? '' : 'sec') + ' sm" data-act="appearanceText" data-arg="' + o[0] + '" aria-pressed="' + (p.glassText === o[0]) + '">' + o[1] + '</button>').join('')
-      + '</div><small>Auto picks the colour from your photo.</small></div>'
+      + '<div class="field"><label>Glassy text colour and surface</label><div class="row">'
+      + [['auto', 'Auto'], ['dark', 'Dark text / light glass'], ['white', 'White text / dark glass']].map(o => '<button class="btn ' + (p.glassText === o[0] ? '' : 'sec') + ' sm" data-act="appearanceText" data-arg="' + o[0] + '" aria-pressed="' + (p.glassText === o[0]) + '">' + o[1] + '</button>').join('')
+      + '</div><small>Auto picks the tone from your photo; choose a light or dark glass surface manually if you prefer.</small></div>'
       + '<button class="btn sec sm" data-act="appearanceFx">Frost effects: ' + (p.bgFx ? 'On' : 'Off') + '</button></div>'
       + '<div class="card"><h3>Backup</h3>'
       + (android ? '<p>Android can back up farm data to the Google account configured for device backup. Uploads are scheduled by Android, usually while charging, idle and on Wi-Fi; they are not immediate or guaranteed. Enable Google backup in Android settings.</p>'
