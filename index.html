@@ -11,6 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="appearance.css">
 </head>
 <body>
 <div id="app"></div>
@@ -31,8 +32,10 @@
 <script src="extra-safety.js"></script>
 <script src="extra-review-ui.js"></script>
 <script src="extra-calendar.js"></script>
+<script src="extra-fix.js"></script>
+<script src="extra-nav.js"></script>
 <script>
-if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+if ('serviceWorker' in navigator && navigator.userAgent.indexOf('FarmManagerAndroid/') < 0) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const App = root.App, U = App.ui, E = App.esc;
-  const BGKEY = 'farm.bg.v1';
+  const BGKEY = 'farm.bg.v1', APPEARANCE_KEY = 'farm.appearance.v1';
 
   let rows = '', dots = '';
   for (let i = -8; i <= 8; i += 2) {
@@ -65,7 +65,28 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
 `;
   const sEl = document.createElement('style'); sEl.textContent = CSS; document.head.appendChild(sEl);
 
-  let layer, sky, frost, glow, localBg = null, localBgRead = false;
+  let layer, sky, frost, glow, localBg = null, localBgRead = false, localBgVersion = 0, appearance = null;
+  function preferences() {
+    if (appearance) return appearance;
+    const old = (App.S && App.S.settings) || {};
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(APPEARANCE_KEY) || 'null'); }
+    catch (e) { App.toast('Could not read app appearance settings'); }
+    appearance = {
+      theme: saved && ['glass', 'oled', 'white'].includes(saved.theme) ? saved.theme : 'glass',
+      bgLocal: saved && typeof saved.bgLocal === 'boolean' ? saved.bgLocal : !!old.bgLocal,
+      bgImg: saved && typeof saved.bgImg === 'string' ? saved.bgImg : (old.bgImg || ''),
+      bgFx: saved && typeof saved.bgFx === 'boolean' ? saved.bgFx : old.bgFx !== false
+    };
+    return appearance;
+  }
+  function savePreferences(changes) {
+    const next = Object.assign({}, preferences(), changes);
+    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next)); }
+    catch (e) { App.toast('Could not save app appearance settings'); return false; }
+    appearance = next;
+    return true;
+  }
   function ensureLayer() {
     if (layer) return;
     layer = document.createElement('div'); layer.id = 'fxbg';
@@ -75,16 +96,17 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     layer.appendChild(sky); layer.appendChild(frost); layer.appendChild(glow); document.body.appendChild(layer);
   }
   function chosenBg() {
-    const s = (App.S && App.S.settings) || {};
-    if (s.bgLocal) { if (!localBgRead) { localBg = localStorage.getItem(BGKEY); localBgRead = true; } if (localBg) return { id: 'L' + localBg.length, url: localBg }; }
+    const s = preferences();
+    if (s.bgLocal) { if (!localBgRead) { localBg = localStorage.getItem(BGKEY); localBgRead = true; } if (localBg) return { id: 'L' + localBgVersion, url: localBg }; }
     const u = (s.bgImg || '').trim(); if (u) return { id: 'U' + u, url: u };
     return { id: 'D', url: DEF_URI };
   }
   function applyBg() {
     ensureLayer();
-    const s = (App.S && App.S.settings) || {}, b = chosenBg();
+    const s = preferences(), b = chosenBg();
     if (sky._u !== b.id) { sky.style.backgroundImage = 'url("' + String(b.url).replace(/["\\]/g, '') + '")'; sky._u = b.id; }
     document.body.classList.toggle('no-fx', s.bgFx === false);
+    document.documentElement.setAttribute('data-theme', s.theme);
   }
 
   let pT = null, pL = 0;
@@ -132,36 +154,64 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
   }
   U.actions.bgUpload = function (arg, el) {
     const f = el && el.files && el.files[0]; if (!f) return;
-    if (!/^image\//.test(f.type)) { App.toast('Pick an image file'); return; }
+    if (f.type && !/^image\//.test(f.type)) { App.toast('Pick an image file'); return; }
     App.toast('Preparing photo...');
     compressImage(f, function (err, url) {
       if (err) { App.toast(err.message); return; }
       try { localStorage.setItem(BGKEY, url); } catch (e) { App.toast('Not enough phone storage for that photo'); return; }
-      App.S.settings.bgLocal = true; App.touchSection('settings'); localBg = url; localBgRead = true; App.save(); App.toast('Background updated'); U.render();
+      if (!savePreferences({ bgLocal: true })) return;
+      localBg = url; localBgRead = true; localBgVersion++; App.toast('Background updated'); U.render();
     });
   };
   U.actions.bgClear = function () {
-    try { localStorage.removeItem(BGKEY); } catch (e) {}
-    App.S.settings.bgLocal = false; App.touchSection('settings'); localBg = null; localBgRead = true; App.save(); App.toast('Photo removed'); U.render();
+    let previous;
+    try { previous = localStorage.getItem(BGKEY); localStorage.removeItem(BGKEY); }
+    catch (e) { App.toast('Could not remove the photo from phone storage'); return; }
+    if (!savePreferences({ bgLocal: false })) {
+      try { if (previous) localStorage.setItem(BGKEY, previous); }
+      catch (e) { App.toast('Could not restore the previous photo'); }
+      return;
+    }
+    localBg = null; localBgRead = true; localBgVersion++; App.toast('Photo removed'); U.render();
   };
-
-  function bgSection() {
-    const S = App.S.settings, hasLocal = !!S.bgLocal && !!localStorage.getItem(BGKEY);
-    return '<details class="card"><summary>App appearance (background &amp; frost)</summary>'
-      + '<div class="field"><label>Background photo</label><div class="row">'
-      + '<label class="btn sec sm" style="cursor:pointer">Upload photo<input type="file" accept="image/*" style="display:none" data-act="bgUpload"></label>'
-      + (hasLocal ? '<button class="btn warn sm" data-act="bgClear">Remove photo</button>' : '')
-      + '</div><small class="mut">' + (hasLocal ? 'Using the photo uploaded on this phone.' : 'No uploaded photo. The URL below or the built-in chilli farm scene is used.') + '</small></div>'
-      + U.f('Background image URL (blank = built-in scene)', 'settings.bgImg', { ph: 'https://example.com/chilli-farm.jpg' })
-      + U.f('Frost effects when data updates', 'settings.bgFx', { type: 'bool' })
-      + '<p class="mut">Uploaded photos are resized and stored on this phone only (not in backups or sync). Frost pulses when weather, rates or sync update, when data is saved, and when a page opens.</p></details>';
-  }
-  const set0 = U.views.settings;
-  if (set0) U.views.settings = function (C) { return bgSection() + set0(C); };
+  U.actions.appearanceTheme = function (theme) {
+    if (!['glass', 'oled', 'white'].includes(theme)) return;
+    if (savePreferences({ theme: theme })) U.render();
+  };
+  U.actions.appearanceUrl = function () {
+    const value = prompt('Background image URL (blank = built-in scene)', preferences().bgImg);
+    if (value === null) return;
+    const url = value.trim();
+    if (url && !/^https:\/\//i.test(url)) { App.toast('Use an HTTPS image URL'); return; }
+    if (savePreferences({ bgImg: url, bgLocal: false })) U.render();
+  };
+  U.actions.appearanceFx = function () {
+    if (savePreferences({ bgFx: !preferences().bgFx })) U.render();
+  };
+  U.actions.appBackup = function () { App.exportJson(); };
+  U.views.app = function () {
+    const p = preferences();
+    const button = (key, label) => '<button class="btn ' + (p.theme === key ? '' : 'sec') + ' sm" data-act="appearanceTheme" data-arg="' + key + '" aria-pressed="' + (p.theme === key) + '">' + label + '</button>';
+    const android = navigator.userAgent.indexOf('FarmManagerAndroid/') >= 0;
+    return '<h2>App settings</h2><div class="card"><h3>Theme</h3><div class="row">'
+      + button('glass', 'Glassy') + button('oled', 'OLED black') + button('white', 'White')
+      + '</div><p class="mut">App settings apply only to this phone. Your photo is visible with the glassy theme.</p></div>'
+      + '<div class="card"><h3>Background photo</h3><div class="row"><label class="btn sec sm">Upload photo<input type="file" accept="image/*" style="display:none" data-act="bgUpload"></label>'
+      + (p.bgLocal ? '<button class="btn warn sm" data-act="bgClear">Remove photo</button>' : '')
+      + '<button class="btn sec sm" data-act="appearanceUrl">Set image URL</button></div>'
+      + '<p class="mut">' + (p.bgLocal ? 'Using a photo stored on this phone.' : p.bgImg ? 'Using the saved image URL.' : 'Using the built-in background.') + ' Photos stay on this phone and are not included in farm backups.</p>'
+      + '<button class="btn sec sm" data-act="appearanceFx">Frost effects: ' + (p.bgFx ? 'On' : 'Off') + '</button></div>'
+      + '<div class="card"><h3>Backup</h3>'
+      + (android ? '<p>Android can back up farm data to the Google account configured for device backup. Uploads are scheduled by Android, usually while charging, idle and on Wi-Fi; they are not immediate or guaranteed. Enable Google backup in Android settings.</p>'
+        + '<p class="mut">' + E(App.androidBackupStatus || 'Preparing a local backup copy...') + '</p>'
+        + '<p class="mut">A backup saved on this phone does not prove that Google has uploaded it. Restore is available when Android restores app data on a replacement phone using the same account.</p>'
+        : '<p>Android device backup is available in the Android app.</p>')
+      + '<button class="btn sec sm" data-act="appBackup">Save backup file</button>'
+      + '<p class="mut">To save a manual backup to Google Drive, choose Drive in the Android file picker. Keep regular backups; uninstalling the app deletes local data.</p></div>';
+  };
 
   const render0 = U.render;
   U.render = function () {
-    if (App.S && App.S.settings && App.S.settings.bgFx === undefined) App.S.settings.bgFx = true;
     applyBg(); render0();
   };
   window.addEventListener('DOMContentLoaded', function () { setTimeout(function () { applyBg(); pulse('hard'); }, 60); });

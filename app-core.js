@@ -38,19 +38,20 @@
   App.setRole = r => { App.role = r; localStorage.setItem(ROLE_KEY, r); };
   App.toast = function (msg) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.className = 'toast show'; clearTimeout(App._tt); App._tt = setTimeout(() => { t.className = 'toast'; }, 2600); };
 
-  function deepMerge(base, patch) {
+  const VARIABLE_ARRAYS = new Set(['fin.crops', 'fin.seasonal', 'fin.profile', 'fin.shareholders', 'fin.market.rows', 'ops.blocks']);
+  function deepMerge(base, patch, path) {
     if (patch === null || patch === undefined) return patch;
     if (Array.isArray(patch)) {
       if (!Array.isArray(base) || base.length === 0) return JSON.parse(JSON.stringify(patch));
       return patch.map((item, index) => {
-        if (base[index] && typeof base[index] === 'object' && item && typeof item === 'object') return deepMerge(base[index], item);
+        if (base[index] && typeof base[index] === 'object' && item && typeof item === 'object') return deepMerge(base[index], item, path + '.' + index);
         return item;
-      }).concat(base.slice(patch.length).map(item => JSON.parse(JSON.stringify(item))));
+      }).concat(VARIABLE_ARRAYS.has(path) ? [] : base.slice(patch.length).map(item => JSON.parse(JSON.stringify(item))));
     }
     if (typeof patch !== 'object') return patch;
     const out = Array.isArray(base) ? [] : Object.assign({}, base || {});
     Object.keys(patch).forEach(k => {
-      if (base && typeof base[k] === 'object' && base[k] !== null && typeof patch[k] === 'object' && patch[k] !== null) out[k] = deepMerge(base[k], patch[k]);
+      if (base && typeof base[k] === 'object' && base[k] !== null && typeof patch[k] === 'object' && patch[k] !== null) out[k] = deepMerge(base[k], patch[k], path ? path + '.' + k : k);
       else out[k] = patch[k];
     });
     return out;
@@ -58,7 +59,7 @@
   App.normalizeState = function (state) {
     if (!state || typeof state !== 'object') throw new Error('This file is not a farm backup');
     const blank = FD.makeState('blank');
-    const merged = deepMerge(blank, state);
+    const merged = deepMerge(blank, state, '');
     merged.settings = Object.assign({}, blank.settings, merged.settings || {});
     merged.settings.gist = Object.assign({}, blank.settings.gist, merged.settings.gist || {});
     merged.live = Object.assign({}, blank.live, merged.live || {});
@@ -76,7 +77,7 @@
   App.liveDaily = function () { return Object.assign({}, App.S.live.obs || {}, (App.live && App.live.daily) || {}); };
   App.fetchWeather = async function (force) {
     const S = App.S; if (!S.ops.useLive) return;
-    if (!force && App.live && Date.now() - App.live.t < 25 * 60 * 1000) return;
+    if (!force && App.live && Date.now() - App.live.t < 4 * 60 * 1000) return;
     const base = 'https://api.open-meteo.com/v1/forecast?latitude=' + S.settings.lat + '&longitude=' + S.settings.lon;
     const tail = '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,weather_code&past_days=14&forecast_days=8&timezone=Africa%2FDar_es_Salaam';
     try {
@@ -96,15 +97,15 @@
       App.emit();
     }
   };
-  App.fetchFx = async function () {
-    const fin = App.S.fin; if (fin.market.auto === false) return;
-    if (fin.market.fxAt && Date.now() - fin.market.fxAt < 6 * 3600 * 1000) return;
+  App.fetchFx = async function (force) {
+    const fin = App.S.fin; if (!force && fin.market.auto === false) return;
+    if (!force && fin.market.fxAt && Date.now() - fin.market.fxAt < 10 * 60 * 1000) return;
     try {
       const r = await fetch('https://open.er-api.com/v6/latest/GBP'); if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json(); if (!j.rates) throw new Error('no rates');
       ['TZS', 'KES', 'UGX', 'RWF', 'USD'].forEach(c => { if (j.rates[c]) fin.market.fx[c] = Math.round(j.rates[c] * 100) / 100; });
-      fin.market.fxAt = Date.now(); App.touchSection('fin'); App.save(true); App.emit();
-    } catch (e) { fin.market.fxErr = String(e.message || e); }
+      fin.market.fxAt = Date.now(); delete fin.market.fxErr; App.touchSection('fin'); App.save(true); App.emit();
+    } catch (e) { fin.market.fxErr = String(e.message || e); App.emit(); }
   };
 
   // ------------------------------------------------------------------ GitHub Gist sync (optional, shares data between phones)

@@ -195,7 +195,7 @@
     div.innerHTML = tile.innerHTML;
     tile.parentNode.replaceChild(div, tile);
     const ym = C.today.slice(0, 7), smap = salesMap();
-    const head = div.querySelector('.cal.mini .calhead b');
+    const head = div.querySelector('.calwrap.mini .calhead b');
     if (head) head.innerHTML = '<a href="#/log" style="color:inherit;text-decoration:none">' + head.innerHTML + '</a>';
     Array.prototype.forEach.call(div.querySelectorAll('.cal.mini .cc'), function (cell) {
       if (cell.classList.contains('empty')) return;

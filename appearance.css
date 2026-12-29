@@ -1,0 +1,20 @@
+/* App-only themes and contrast over custom photos. */
+html[data-theme="glass"]{--bg:#edf3ef;--card:rgba(255,255,255,.96);--tx:#17251d;--mut:#40554a;--line:#b8c9be;--in:#fffdf4;--blue:#174e83;--accent-text:#1f5f3a}
+html[data-theme="white"]{--bg:#fff;--card:#fff;--tx:#111b15;--mut:#40554a;--line:#a9bcb0;--in:#f6faf7;--blue:#174e83;--accent-text:#1f5f3a}
+html[data-theme="oled"]{--bg:#000;--card:#101710;--tx:#f3fff5;--mut:#bdcfc2;--line:#596a5d;--in:#1b271e;--blue:#a1d2ff;--accent-text:#99e1b4;--red:#ff9b94}
+html[data-theme="glass"] main,html[data-theme="glass"] .welcome{background:rgba(255,255,255,.94);border-radius:14px}
+html[data-theme="white"] body,html[data-theme="oled"] body{background:var(--bg)}
+html[data-theme="white"] #fxbg,html[data-theme="oled"] #fxbg{display:none}
+html[data-theme] summary,html[data-theme] .btn.sec{color:var(--accent-text)}
+html[data-theme="oled"] .btn.sec{border-color:var(--accent-text)}
+html[data-theme] .hero .mut,html[data-theme] .hero small,
+html[data-theme] .tile .mut,html[data-theme] .tile small{color:#fff;opacity:1!important}
+html[data-theme] .tile.c-orange{background:#a8460a}
+html[data-theme] .cc.done,html[data-theme] .cc.todo{color:#17251d!important}
+html[data-theme] .calx .cc.done b,html[data-theme] .calx .cc.todo b,
+html[data-theme] .cal.mini .cc.done b,html[data-theme] .cal.mini .cc.todo b{color:#17251d!important}
+html[data-theme] .calx .cc.done i,html[data-theme] .calx .cc.todo i{color:#40554a!important}
+html[data-theme] .tile-cal .calhead,html[data-theme] .tile-cal .ch{color:#fff}
+html[data-theme] .tile-cal .calhead a{color:#fff!important}
+html[data-theme] .cc.fut{opacity:.8}
+html[data-theme] .cc.off{opacity:.75}

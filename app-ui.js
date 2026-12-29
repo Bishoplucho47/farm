@@ -169,11 +169,12 @@
   };
 
   // ------------------------------------------------------------------ shell, router and events
-  const NAV = { operator: [['today', '\u2600\ufe0f', 'Today'], ['log', '\ud83d\udcd2', 'Log'], ['money', '\ud83d\udcb0', 'Money'], ['tasks', '\u2705', 'Tasks']],
-                manager: [['dash', '\ud83d\udcca', 'Dashboard'], ['today', '\u2600\ufe0f', 'Today'], ['log', '\ud83d\udcd2', 'Log'], ['money', '\ud83d\udcb0', 'Money'], ['review', '\ud83d\udccb', 'Review'], ['settings', '\u2699\ufe0f', 'Settings']] };
+  const NAV = { operator: [['today', '\u2600\ufe0f', 'Today'], ['log', '\ud83d\udcd2', 'Log'], ['money', '\ud83d\udcb0', 'Money'], ['tasks', '\u2705', 'Tasks'], ['app', '\ud83c\udfa8', 'App settings']],
+                manager: [['dash', '\ud83d\udcca', 'Dashboard'], ['today', '\u2600\ufe0f', 'Today'], ['log', '\ud83d\udcd2', 'Log'], ['money', '\ud83d\udcb0', 'Money'], ['review', '\ud83d\udccb', 'Review'], ['settings', '\u2699\ufe0f', 'Farm settings'], ['app', '\ud83c\udfa8', 'App settings']] };
+  let filePicking = false;
   function route() { const p = (location.hash || '').replace(/^#\/?/, '').split('/'); return { name: p[0] || '', sub: p[1] || '', arg: p[2] || '' }; }
   U.render = function () {
-    const app = document.getElementById('app'); if (!App.S) return;
+    const app = document.getElementById('app'); if (!App.S || filePicking) return;
     const y = window.scrollY, r = route(); C = App.calc(); App.C = C;
     const role = App.role, nav = NAV[role]; let name = r.name;
     if (!name || !nav.some(n => n[0] === name) && name !== 'day' && name !== 'log' && name !== 'health') name = nav[0][0];
@@ -199,11 +200,27 @@
     soonTimer = setTimeout(function again() { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { soonTimer = setTimeout(again, 700); return; } U.render(); }, 450);
   };
   U.welcome = function () {
+    if (navigator.userAgent.indexOf('FarmManagerAndroid/') >= 0 && !App.androidBackupReady) {
+      document.getElementById('app').innerHTML = '<div class="welcome"><div class="card"><h1>Farm Manager</h1>'
+        + (App.androidBackupUnavailable ? '<p>Could not check for an Android backup. Restart the app, or continue without automatic backup.</p><button class="btn sec big" data-act="androidBackupSkip">Continue without backup</button>'
+          : '<p>Checking for an Android backup...</p>') + '</div></div>';
+      return;
+    }
     document.getElementById('app').innerHTML = '<div class="welcome"><div class="card"><h1>\ud83c\udf36\ufe0f Farm Manager</h1><p>Daily, weekly and monthly farm operations, water and power, cashbook, plan and shareholders, tuned to Bagamoyo\'s climate.</p>'
       + (FD.hasSeed() ? '<button class="btn big" data-act="startUser">Use my farm data (from my spreadsheet)</button><p></p>' : '') + '<label class="btn big" style="cursor:pointer">Load my farm data file (my-farm-data.json)<input type="file" accept=".json,application/json" style="display:none" data-act="restoreFile"></label><p></p><button class="btn big sec" data-act="startBlank">Start with a blank farm</button><p></p>'
       
+      + (App.androidBackupData ? '<p><button class="btn sec big" data-act="androidRestore">Restore Android backup</button></p>' : '')
       + '<p class="mut" style="margin-top:14px">Everything is stored on this phone. Back up and sync from Settings.</p></div></div>';
   };
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.matches && ev.target.matches('input[type="file"]')) filePicking = true;
+  }, true);
+  document.addEventListener('cancel', function (ev) {
+    if (ev.target && ev.target.type === 'file') filePicking = false;
+  }, true);
+  window.addEventListener('focus', function () {
+    if (filePicking) setTimeout(function () { filePicking = false; }, 2000);
+  });
   document.addEventListener('click', function (ev) {
     const el = ev.target.closest('[data-act]'); if (!el) return; const act = el.dataset.act, a = U.actions[act];
     if (/^(SELECT|INPUT|TEXTAREA|OPTION)$/.test(el.tagName)) return;
@@ -211,6 +228,7 @@
   });
   document.addEventListener('change', function (ev) {
     const el = ev.target;
+    if (el.type === 'file') filePicking = false;
     if (el.dataset && el.dataset.act && (el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'file') && U.actions[el.dataset.act]) return U.actions[el.dataset.act](el.dataset.arg || el.dataset.k, el);
     if (!el.dataset || !el.dataset.path) return;
     const t = el.dataset.type; let v = el.value;
@@ -223,22 +241,37 @@
   U.actions.setv = function (v, el) { const p = el.dataset.path, S = App.S; App.setPath(S, p, el.dataset.v); const k = p.split('.'); if (k[0] === 'days') { S.days[k[1]].u = Date.now(); } App.save(); U.render(); };
   U.actions.startUser = () => { App.start('user'); boot(); };
   U.actions.startBlank = () => { App.start('blank'); boot(); };
+  U.actions.androidBackupSkip = () => {
+    if (!confirm('Continue without checking for an Android backup? Automatic backup will be disabled for this session.')) return;
+    App.androidBackupDisabled = true; App.androidBackupReady = true; U.welcome();
+  };
   U.actions.restoreFile = function (a, el) { const f = el.files[0]; if (!f) return; f.text().then(t => { try { App.importJson(t); boot(); } catch (e) { App.toast(e.message); } }); };
   U.actions.switchRole = function () {
     const S = App.S, to = App.role === 'manager' ? 'operator' : 'manager';
     if (to === 'manager' && S.settings.pinHash) { const p = prompt('Manager PIN'); if (p === null) return; if (App.hash(p) !== S.settings.pinHash) { App.toast('Wrong PIN'); return; } }
     App.setRole(to); location.hash = '#/' + NAV[to][0][0]; U.render();
   };
-  window.addEventListener('hashchange', U.render);
+  window.addEventListener('hashchange', () => U.render());
   App.on(() => { if (!document.querySelector('.modal') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) U.render(); });
 
   function boot() {
     if (!App.S) { U.welcome(); return; }
-    U.render(); App.fetchWeather(); App.fetchFx();
-    clearInterval(U._iv); U._iv = setInterval(() => { App.fetchWeather(); App.fetchFx(); }, 30 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { App.fetchWeather(); U.render(); } });
+    U.render(); App.fetchWeather(); App.fetchFx(); if (App.fetchPrices) App.fetchPrices();
+    clearInterval(U._iv); U._iv = setInterval(() => { App.fetchWeather(); App.fetchFx(); if (App.fetchPrices) App.fetchPrices(); }, 5 * 60 * 1000);
+    if (!U._visibilityHandler) {
+      U._visibilityHandler = () => { if (!document.hidden && App.S) { App.fetchWeather(); App.fetchFx(); if (App.fetchPrices) App.fetchPrices(); U.render(); } };
+      document.addEventListener('visibilitychange', U._visibilityHandler);
+    }
     if (App.S.settings.gist.auto && App.S.settings.gist.token) App.syncNow();
   }
   U.boot = boot;
-  window.addEventListener('DOMContentLoaded', function () { App.init(); boot(); });
+  window.addEventListener('DOMContentLoaded', function () {
+    App.init(); boot();
+    if (navigator.userAgent.indexOf('FarmManagerAndroid/') >= 0) setTimeout(function () {
+      if (!App.androidBackupReady) {
+        App.androidBackupUnavailable = true;
+        if (!App.S) U.welcome(); else App.toast('Android backup is unavailable');
+      }
+    }, 10000);
+  });
 })(window);
