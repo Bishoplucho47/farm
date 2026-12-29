@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Farm Manager</title></head>
+<body style="font:16px system-ui;padding:24px;color:#17251d;background:#f2f6f3">
+<p id="status">Preparing the offline app...</p>
+<button id="retry" hidden>Try again</button>
+<script>
+async function start() {
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(key => /^farm-v\d+$/.test(key)).map(key => caches.delete(key)));
+    }
+    location.replace('./index.html');
+  } catch (error) {
+    document.getElementById('status').textContent = 'Could not prepare the offline app: ' + error.message;
+    document.getElementById('retry').hidden = false;
+  }
+}
+document.getElementById('retry').addEventListener('click', start);
+start();
+</script>
+</body>
+</html>

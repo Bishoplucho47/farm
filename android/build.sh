@@ -16,7 +16,9 @@ APKSIGNER=${APKSIGNER:-"$TOOLS/apksigner"}
 mkdir -p "$ROOT/android/build"
 BUILD=$(mktemp -d "$ROOT/android/build/run.XXXXXXXX")
 mkdir -p "$BUILD/assets/www" "$BUILD/res/drawable-nodpi" "$BUILD/classes" "$BUILD/dex"
+cp -R "$ROOT/android/res/." "$BUILD/res/"
 cp "$ROOT"/*.js "$ROOT"/*.css "$ROOT"/*.html "$ROOT"/*.png "$ROOT"/*.svg "$ROOT/manifest.webmanifest" "$BUILD/assets/www/"
+cp "$ROOT/android/android-start.html" "$BUILD/assets/www/"
 cp "$ROOT/android/bridge.js" "$BUILD/assets/android-bridge.js"
 cp "$ROOT/icon-192.png" "$BUILD/res/drawable-nodpi/icon.png"
 "$AAPT" package -f -M "$ROOT/android/AndroidManifest.xml" -S "$BUILD/res" -A "$BUILD/assets" -I "$RESOURCES" -F "$BUILD/unsigned.apk"

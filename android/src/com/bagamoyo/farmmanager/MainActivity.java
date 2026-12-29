@@ -2,12 +2,15 @@ package com.bagamoyo.farmmanager;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.backup.BackupManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.AtomicFile;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.ServiceWorkerClient;
@@ -30,12 +33,19 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://farm.local";
     private static final int OPEN_FILE = 1;
     private static final int SAVE_FILE = 2;
+    private static final String BACKUP_FILE = "farm-auto-backup.json";
+    private static final int MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+    private final ExecutorService backupWorker = Executors.newSingleThreadExecutor();
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingExport;
@@ -50,6 +60,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setUserAgentString(settings.getUserAgentString() + " FarmManagerAndroid/1");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -59,6 +70,9 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, Bitmap icon) {
+                if (exportPort != null) { exportPort.close(); exportPort = null; }
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return asset(request.getUrl());
             }
@@ -73,11 +87,12 @@ public final class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView view, String url) {
-                if (isLocal(Uri.parse(url))) connectExports();
+                Uri page = Uri.parse(url);
+                if (isLocal(page) && "/index.html".equals(page.getPath()) && exportPort == null) connectExports();
             }
         });
         web.setWebChromeClient(new FarmChrome());
-        web.loadUrl(ORIGIN + "/index.html");
+        web.loadUrl(ORIGIN + "/android-start.html");
     }
 
     private boolean isLocal(Uri uri) {
@@ -117,7 +132,12 @@ public final class MainActivity extends Activity {
             @Override public void onMessage(WebMessagePort port, WebMessage message) {
                 try {
                     JSONObject data = new JSONObject(message.getData());
-                    if (!"export".equals(data.getString("type"))) return;
+                    String type = data.getString("type");
+                    if ("backup".equals(type)) {
+                        saveBackup(port, data.getString("text"));
+                        return;
+                    }
+                    if (!"export".equals(type)) return;
                     if (pendingExport != null) { notifyUser("Finish the current export first"); return; }
                     String name = data.getString("name").replaceAll("[^A-Za-z0-9._-]", "_");
                     if (name.isEmpty()) throw new JSONException("Missing filename");
@@ -133,8 +153,78 @@ public final class MainActivity extends Activity {
                 } catch (JSONException e) { notifyUser("Could not prepare the export"); }
             }
         }, new Handler(Looper.getMainLooper()));
-        web.evaluateJavascript(script, null);
-        web.postWebMessage(new WebMessage("farm-native-ready", new WebMessagePort[]{ports[1]}), Uri.parse(ORIGIN));
+        web.evaluateJavascript(script, result -> {
+            if (exportPort != ports[0]) return;
+            web.postWebMessage(new WebMessage("farm-native-ready", new WebMessagePort[]{ports[1]}), Uri.parse(ORIGIN));
+            loadBackup(ports[0]);
+        });
+    }
+
+    private void loadBackup(WebMessagePort port) {
+        backupWorker.execute(() -> {
+            try {
+                File file = new File(getFilesDir(), BACKUP_FILE);
+                JSONObject reply = new JSONObject();
+                reply.put("type", "ready");
+                if (file.exists() || new File(getFilesDir(), BACKUP_FILE + ".bak").exists()) {
+                    try (InputStream input = new AtomicFile(file).openRead();
+                         ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                        byte[] buffer = new byte[4096];
+                        int count;
+                        while ((count = input.read(buffer)) != -1) {
+                            if (output.size() + count > MAX_BACKUP_BYTES) throw new IOException("Backup is too large");
+                            output.write(buffer, 0, count);
+                        }
+                        reply.put("text", new String(output.toByteArray(), StandardCharsets.UTF_8));
+                    }
+                }
+                sendBackupMessage(port, reply);
+            } catch (IOException | JSONException e) {
+                sendBackupStatus(port, "Could not read the Android backup: " + e.getMessage(), true);
+            }
+        });
+    }
+
+    private void saveBackup(WebMessagePort port, String text) {
+        backupWorker.execute(() -> {
+            AtomicFile file = new AtomicFile(new File(getFilesDir(), BACKUP_FILE));
+            FileOutputStream out = null;
+            try {
+                byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > MAX_BACKUP_BYTES) throw new IOException("Farm data is too large for Android backup");
+                JSONObject state = new JSONObject(text);
+                if (!state.has("fin") || !state.has("ops")) throw new JSONException("Invalid farm data");
+                JSONObject settings = state.optJSONObject("settings");
+                JSONObject gist = settings == null ? null : settings.optJSONObject("gist");
+                if (settings != null && !settings.optString("pinHash", "").isEmpty()
+                        || gist != null && !gist.optString("token", "").isEmpty()) throw new JSONException("Backup contains private credentials");
+                out = file.startWrite();
+                out.write(bytes);
+                file.finishWrite(out);
+                out = null;
+                new BackupManager(this).dataChanged();
+                sendBackupStatus(port, "Local backup copy prepared. Google upload is scheduled by Android.", false);
+            } catch (IOException | JSONException | SecurityException e) {
+                if (out != null) file.failWrite(out);
+                sendBackupStatus(port, "Could not prepare Android backup: " + e.getMessage(), true);
+            }
+        });
+    }
+
+    private void sendBackupStatus(WebMessagePort port, String status, boolean error) {
+        try {
+            JSONObject reply = new JSONObject();
+            reply.put("type", "backup-status");
+            reply.put("status", status);
+            reply.put("error", error);
+            sendBackupMessage(port, reply);
+        } catch (JSONException e) { runOnUiThread(() -> notifyUser("Could not report Android backup status")); }
+    }
+
+    private void sendBackupMessage(WebMessagePort port, JSONObject reply) {
+        runOnUiThread(() -> {
+            if (exportPort == port) port.postMessage(new WebMessage(reply.toString()));
+        });
     }
 
     private final class FarmChrome extends WebChromeClient {
@@ -194,6 +284,11 @@ public final class MainActivity extends Activity {
     }
 
     private void notifyUser(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
+    @Override protected void onDestroy() {
+        backupWorker.shutdown();
+        if (exportPort != null) { exportPort.close(); exportPort = null; }
+        super.onDestroy();
+    }
     @Override public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }

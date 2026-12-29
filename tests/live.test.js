@@ -110,3 +110,20 @@ test('stale feed responses do not change state and concurrent requests are dedup
   assert.equal((await second).status, 'stale');
   assert.equal(App.S.fin.market.rows.some(row => row.liveFeed), false);
 });
+
+test('restoring backups preserves deliberately removed crops and market data', () => {
+  const { App } = setup();
+  App.S.fin.crops.splice(1);
+  App.S.fin.seasonal.splice(1);
+  App.S.fin.profile.splice(1);
+  App.S.fin.market.rows = [];
+  App.S.fin.shareholders = [];
+  App.S.ops.blocks = [];
+  App.importJson(JSON.stringify(App.S));
+  assert.equal(App.S.fin.crops.length, 1);
+  assert.equal(App.S.fin.seasonal.length, 1);
+  assert.equal(App.S.fin.profile.length, 1);
+  assert.equal(App.S.fin.market.rows.length, 0);
+  assert.equal(App.S.fin.shareholders.length, 0);
+  assert.equal(App.S.ops.blocks.length, 0);
+});

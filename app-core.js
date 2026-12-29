@@ -38,19 +38,20 @@
   App.setRole = r => { App.role = r; localStorage.setItem(ROLE_KEY, r); };
   App.toast = function (msg) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.className = 'toast show'; clearTimeout(App._tt); App._tt = setTimeout(() => { t.className = 'toast'; }, 2600); };
 
-  function deepMerge(base, patch) {
+  const VARIABLE_ARRAYS = new Set(['fin.crops', 'fin.seasonal', 'fin.profile', 'fin.shareholders', 'fin.market.rows', 'ops.blocks']);
+  function deepMerge(base, patch, path) {
     if (patch === null || patch === undefined) return patch;
     if (Array.isArray(patch)) {
       if (!Array.isArray(base) || base.length === 0) return JSON.parse(JSON.stringify(patch));
       return patch.map((item, index) => {
-        if (base[index] && typeof base[index] === 'object' && item && typeof item === 'object') return deepMerge(base[index], item);
+        if (base[index] && typeof base[index] === 'object' && item && typeof item === 'object') return deepMerge(base[index], item, path + '.' + index);
         return item;
-      }).concat(base.slice(patch.length).map(item => JSON.parse(JSON.stringify(item))));
+      }).concat(VARIABLE_ARRAYS.has(path) ? [] : base.slice(patch.length).map(item => JSON.parse(JSON.stringify(item))));
     }
     if (typeof patch !== 'object') return patch;
     const out = Array.isArray(base) ? [] : Object.assign({}, base || {});
     Object.keys(patch).forEach(k => {
-      if (base && typeof base[k] === 'object' && base[k] !== null && typeof patch[k] === 'object' && patch[k] !== null) out[k] = deepMerge(base[k], patch[k]);
+      if (base && typeof base[k] === 'object' && base[k] !== null && typeof patch[k] === 'object' && patch[k] !== null) out[k] = deepMerge(base[k], patch[k], path ? path + '.' + k : k);
       else out[k] = patch[k];
     });
     return out;
@@ -58,7 +59,7 @@
   App.normalizeState = function (state) {
     if (!state || typeof state !== 'object') throw new Error('This file is not a farm backup');
     const blank = FD.makeState('blank');
-    const merged = deepMerge(blank, state);
+    const merged = deepMerge(blank, state, '');
     merged.settings = Object.assign({}, blank.settings, merged.settings || {});
     merged.settings.gist = Object.assign({}, blank.settings.gist, merged.settings.gist || {});
     merged.live = Object.assign({}, blank.live, merged.live || {});
