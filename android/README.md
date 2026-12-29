@@ -11,3 +11,5 @@ To build an update, install JDK 17 or newer and Android SDK platform 35 and buil
 The APK must use the same package name and signing key as the installed app to update it without uninstalling. Increase `android:versionCode` in `AndroidManifest.xml` for each update. Store the signing keystore and its password securely outside the repository; losing the key prevents updates to already-installed copies. Never commit either file.
 
 The app's data is separate from the website's browser storage. Export a backup from the website and restore it in the Android app when migrating. Export backups regularly: uninstalling the app deletes its local data.
+
+App settings lets each phone select a background photo and adjust glassy panel opacity. The photo appears with the glassy theme; the white and OLED themes use solid backgrounds. Appearance settings and photos are not included in farm backups.

@@ -27,7 +27,8 @@
   const CSS = `
 html{background:var(--bg);scroll-behavior:auto}
 body{background:transparent;-webkit-tap-highlight-color:transparent;padding-bottom:96px}
-#fxbg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;transform:translateZ(0)}
+#fxbg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transform:translateZ(0)}
+#app{position:relative;z-index:1}
 #fxbg .fxsky{position:absolute;inset:-2%;background-size:cover;background-position:center 62%}
 #fxbg .fxfrost{position:absolute;inset:0;opacity:.5;will-change:opacity;background:radial-gradient(60% 40% at 12% 8%,rgba(255,255,255,.20),transparent 60%),radial-gradient(50% 35% at 88% 14%,rgba(205,240,255,.15),transparent 60%),radial-gradient(75% 55% at 50% 104%,rgba(160,225,255,.13),transparent 65%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 40%,rgba(0,0,0,.26))}
 #fxbg .fxfrost::before{content:"";position:absolute;inset:0;opacity:.32;background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.85) 0 1px,transparent 1.6px),radial-gradient(circle at 70% 65%,rgba(255,255,255,.6) 0 .9px,transparent 1.4px);background-size:150px 150px,200px 200px;background-position:0 0,50px 70px}
@@ -76,7 +77,8 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       theme: saved && ['glass', 'oled', 'white'].includes(saved.theme) ? saved.theme : 'glass',
       bgLocal: saved && typeof saved.bgLocal === 'boolean' ? saved.bgLocal : !!old.bgLocal,
       bgImg: saved && typeof saved.bgImg === 'string' ? saved.bgImg : (old.bgImg || ''),
-      bgFx: saved && typeof saved.bgFx === 'boolean' ? saved.bgFx : old.bgFx !== false
+      bgFx: saved && typeof saved.bgFx === 'boolean' ? saved.bgFx : old.bgFx !== false,
+      glassOpacity: saved && [75, 80, 85, 90, 95].includes(saved.glassOpacity) ? saved.glassOpacity : 80
     };
     return appearance;
   }
@@ -107,6 +109,7 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     if (sky._u !== b.id) { sky.style.backgroundImage = 'url("' + String(b.url).replace(/["\\]/g, '') + '")'; sky._u = b.id; }
     document.body.classList.toggle('no-fx', s.bgFx === false);
     document.documentElement.setAttribute('data-theme', s.theme);
+    document.documentElement.style.setProperty('--glass-opacity', String(s.glassOpacity / 100));
   }
 
   let pT = null, pL = 0;
@@ -188,6 +191,11 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
   U.actions.appearanceFx = function () {
     if (savePreferences({ bgFx: !preferences().bgFx })) U.render();
   };
+  U.actions.appearanceOpacity = function (arg, el) {
+    const value = Number(el && el.value);
+    if (![75, 80, 85, 90, 95].includes(value)) return;
+    if (savePreferences({ glassOpacity: value })) U.render();
+  };
   U.actions.appBackup = function () { App.exportJson(); };
   U.views.app = function () {
     const p = preferences();
@@ -200,6 +208,9 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       + (p.bgLocal ? '<button class="btn warn sm" data-act="bgClear">Remove photo</button>' : '')
       + '<button class="btn sec sm" data-act="appearanceUrl">Set image URL</button></div>'
       + '<p class="mut">' + (p.bgLocal ? 'Using a photo stored on this phone.' : p.bgImg ? 'Using the saved image URL.' : 'Using the built-in background.') + ' Photos stay on this phone and are not included in farm backups.</p>'
+      + '<div class="field"><label for="glass-opacity">Glassy panel opacity</label><select id="glass-opacity" data-act="appearanceOpacity">'
+      + [75, 80, 85, 90, 95].map(value => '<option value="' + value + '"' + (value === p.glassOpacity ? ' selected' : '') + '>' + value + '%</option>').join('')
+      + '</select><small>Lower opacity shows more of the photo. Applies to the glassy theme.</small></div>'
       + '<button class="btn sec sm" data-act="appearanceFx">Frost effects: ' + (p.bgFx ? 'On' : 'Off') + '</button></div>'
       + '<div class="card"><h3>Backup</h3>'
       + (android ? '<p>Android can back up farm data to the Google account configured for device backup. Uploads are scheduled by Android, usually while charging, idle and on Wi-Fi; they are not immediate or guaranteed. Enable Google backup in Android settings.</p>'

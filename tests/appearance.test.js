@@ -22,7 +22,10 @@ function setup(initialSettings = {}, initialStore = {}) {
     return node;
   }
   const document = {
-    head: element('head'), body: element('body'), documentElement: { setAttribute(key, value) { this[key] = value; } },
+    head: element('head'), body: element('body'), documentElement: {
+      style: { setProperty(key, value) { this[key] = value; } },
+      setAttribute(key, value) { this[key] = value; }
+    },
     createElement: element, addEventListener() {}
   };
   class FileReader {
@@ -71,4 +74,30 @@ test('existing farm appearance remains visible after upgrading', () => {
   app.ui.render();
   const sky = nodes.find(node => node.className === 'fxsky');
   assert.match(sky.style.backgroundImage, /OLD/);
+});
+
+test('glass opacity is saved per device, restored and retained when switching themes', () => {
+  const first = setup();
+  first.app.ui.render();
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '0.8');
+  first.app.ui.actions.appearanceOpacity(null, { value: '75' });
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '0.75');
+  assert.equal(JSON.parse(first.store['farm.appearance.v1']).glassOpacity, 75);
+  first.app.ui.actions.appearanceTheme('oled');
+  first.app.ui.actions.appearanceTheme('glass');
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '0.75');
+  const restored = setup({}, first.store);
+  restored.app.ui.render();
+  assert.equal(restored.document.documentElement.style['--glass-opacity'], '0.75');
+  assert.match(restored.app.ui.views.app(), /value="75" selected/);
+  assert.deepEqual(restored.app.S.settings, {});
+});
+
+test('invalid saved or submitted opacity cannot make the page unreadable', () => {
+  const { app, store, document } = setup({}, { 'farm.appearance.v1': '{"glassOpacity":0}' });
+  app.ui.render();
+  assert.equal(document.documentElement.style['--glass-opacity'], '0.8');
+  app.ui.actions.appearanceOpacity(null, { value: '0' });
+  assert.equal(document.documentElement.style['--glass-opacity'], '0.8');
+  assert.equal(JSON.parse(store['farm.appearance.v1']).glassOpacity, 0);
 });
