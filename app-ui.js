@@ -229,7 +229,7 @@
     if (to === 'manager' && S.settings.pinHash) { const p = prompt('Manager PIN'); if (p === null) return; if (App.hash(p) !== S.settings.pinHash) { App.toast('Wrong PIN'); return; } }
     App.setRole(to); location.hash = '#/' + NAV[to][0][0]; U.render();
   };
-  window.addEventListener('hashchange', U.render);
+  window.addEventListener('hashchange', () => U.render());
   App.on(() => { if (!document.querySelector('.modal') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) U.render(); });
 
   function boot() {
