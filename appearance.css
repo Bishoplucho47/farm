@@ -1,13 +1,15 @@
 /* App-only themes and contrast over custom photos. */
-html[data-theme="glass"]{--bg:#edf3ef;--card:rgba(255,255,255,.96);--glass-opacity:.8;--tx:#17251d;--mut:#34463c;--line:#b8c9be;--in:#fffdf4;--blue:#174e83;--accent-text:#1f5f3a}
+/* Glassy has two tones, chosen from the photo: dark text on light panels, or white text on dark panels. */
+html[data-theme="glass"]{--panel:255,255,255;--frost:blur(12px) brightness(1.2);--bg:#edf3ef;--card:rgba(255,255,255,.96);--glass-opacity:.8;--tx:#0b1710;--mut:#1f3027;--line:#b8c9be;--in:#fffdf4;--blue:#0f3f6e;--accent-text:#174a2d;--red:#a3150f}
+html[data-theme="glass"][data-tone="dark"]{--panel:8,18,12;--frost:blur(12px) brightness(.65);--bg:#0f1713;--card:rgba(16,28,21,.96);--tx:#fff;--mut:#e3eee7;--line:#6f8678;--in:#1b271e;--blue:#bfe0ff;--accent-text:#b4f2cc;--red:#ffc1bc}
 html[data-theme="white"]{--bg:#fff;--card:#fff;--tx:#111b15;--mut:#40554a;--line:#a9bcb0;--in:#f6faf7;--blue:#174e83;--accent-text:#1f5f3a}
 html[data-theme="oled"]{--bg:#000;--card:#101710;--tx:#f3fff5;--mut:#bdcfc2;--line:#596a5d;--in:#1b271e;--blue:#a1d2ff;--accent-text:#99e1b4;--red:#ff9b94}
 html[data-theme="glass"] main,html[data-theme="glass"] .welcome{background:transparent}
 html[data-theme="glass"] .card,html[data-theme="glass"] .kpi,html[data-theme="glass"] .tile,html[data-theme="glass"] .hero,
 html[data-theme="glass"] .dcell,html[data-theme="glass"] .modal .sheet,html[data-theme="glass"] .tabs a,
 html[data-theme="glass"] main>h2,html[data-theme="glass"] main>h3,html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row{
-  -webkit-backdrop-filter:blur(12px) saturate(1.15);
-  backdrop-filter:blur(12px) saturate(1.15)
+  -webkit-backdrop-filter:var(--frost);
+  backdrop-filter:var(--frost)
 }
 html[data-theme="glass"] body.no-fx .card,html[data-theme="glass"] body.no-fx .kpi,html[data-theme="glass"] body.no-fx .tile,
 html[data-theme="glass"] body.no-fx .hero,html[data-theme="glass"] body.no-fx .dcell,html[data-theme="glass"] body.no-fx .modal .sheet,
@@ -17,33 +19,44 @@ html[data-theme="glass"] body.no-fx main>p,html[data-theme="glass"] body.no-fx m
 }
 html[data-theme="glass"] .card,html[data-theme="glass"] .kpi,html[data-theme="glass"] .dcell,html[data-theme="glass"] .modal .sheet,
 html[data-theme="glass"] .tabs a:not(.on),html[data-theme="glass"] main>h2,html[data-theme="glass"] main>h3,
-html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row{background:rgba(255,255,255,var(--glass-opacity))}
+html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row{background:rgba(var(--panel),var(--glass-opacity));color:var(--tx)}
 html[data-theme="glass"] main>h2,html[data-theme="glass"] main>h3,html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row{border-radius:10px;padding:8px}
-html[data-theme="glass"] .card,html[data-theme="glass"] .kpi,html[data-theme="glass"] .dcell,html[data-theme="glass"] .modal .sheet,
-html[data-theme="glass"] main>h2,html[data-theme="glass"] main>h3,html[data-theme="glass"] main>p,html[data-theme="glass"] main>.row,
-html[data-theme="glass"] .tabs a:not(.on){text-shadow:0 0 2px #fff,0 0 4px #fff,0 0 8px #fff}
-html[data-theme="glass"] .tile,html[data-theme="glass"] .hero{text-shadow:0 1px 3px #000,0 0 6px #000}
-html[data-theme="glass"] .btn,html[data-theme="glass"] .chip,html[data-theme="glass"] .say{text-shadow:none}
-html[data-theme="glass"] .hero{background:linear-gradient(135deg,rgba(31,95,58,var(--glass-opacity)),rgba(27,127,121,var(--glass-opacity)))}
-html[data-theme="glass"] .tile.c-green{background:rgba(31,122,77,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-blue{background:rgba(46,117,182,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-teal{background:rgba(27,127,121,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-orange{background:rgba(168,70,10,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-purple{background:rgba(106,76,147,var(--glass-opacity))}
-html[data-theme="glass"] .tile.c-gray{background:rgba(93,111,100,var(--glass-opacity))}
+html[data-theme="glass"] .hero,html[data-theme="glass"] .tile{color:var(--tx)}
+html[data-theme="glass"] .hero{background:rgba(205,238,222,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-green{background:rgba(198,236,213,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-blue{background:rgba(204,227,250,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-teal{background:rgba(194,236,232,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-orange{background:rgba(255,221,194,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-purple{background:rgba(228,216,246,var(--glass-opacity))}
+html[data-theme="glass"] .tile.c-gray{background:rgba(222,230,225,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .hero{background:rgba(14,58,44,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-green{background:rgba(16,74,45,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-blue{background:rgba(22,68,112,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-teal{background:rgba(12,76,72,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-orange{background:rgba(120,50,8,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-purple{background:rgba(68,46,100,var(--glass-opacity))}
+html[data-theme="glass"][data-tone="dark"] .tile.c-gray{background:rgba(52,66,58,var(--glass-opacity))}
+html[data-theme="glass"] .hero .mut,html[data-theme="glass"] .hero small,
+html[data-theme="glass"] .tile .mut,html[data-theme="glass"] .tile small,html[data-theme="glass"] .tile .ts,html[data-theme="glass"] .tile .tlab,
+html[data-theme="glass"] .tile-cal .calhead,html[data-theme="glass"] .tile-cal .ch,html[data-theme="glass"] .tile-cal .calhead a{color:var(--tx)!important;opacity:1!important}
+html[data-theme="glass"] .tile .neg{color:var(--red)}
+html[data-theme="glass"] .battery .shell{border-color:var(--tx)}
+html[data-theme="glass"] .battery .nub{background:var(--tx)}
 input#glass-opacity{padding:0;accent-color:var(--g);cursor:pointer}
 html[data-theme="white"] body,html[data-theme="oled"] body{background:var(--bg)}
 html[data-theme="white"] #fxbg,html[data-theme="oled"] #fxbg{display:none}
 html[data-theme] summary,html[data-theme] .btn.sec{color:var(--accent-text)}
 html[data-theme="oled"] .btn.sec{border-color:var(--accent-text)}
-html[data-theme] .hero .mut,html[data-theme] .hero small,
-html[data-theme] .tile .mut,html[data-theme] .tile small{color:#fff;opacity:1!important}
+html[data-theme="white"] .hero .mut,html[data-theme="white"] .hero small,html[data-theme="oled"] .hero .mut,html[data-theme="oled"] .hero small,
+html[data-theme="white"] .tile .mut,html[data-theme="white"] .tile small,html[data-theme="oled"] .tile .mut,html[data-theme="oled"] .tile small{color:#fff;opacity:1!important}
+/* these keep a pale background in every theme, so they keep dark text */
+html[data-theme] .revx .ck.on,html[data-theme] .revx .mgrid .stat.on{color:#17251d;--mut:#40554a;--tx:#17251d}
 html[data-theme="white"] .tile.c-orange,html[data-theme="oled"] .tile.c-orange{background:#a8460a}
 html[data-theme] .cc.done,html[data-theme] .cc.todo{color:#17251d!important}
 html[data-theme] .calx .cc.done b,html[data-theme] .calx .cc.todo b,
 html[data-theme] .cal.mini .cc.done b,html[data-theme] .cal.mini .cc.todo b{color:#17251d!important}
 html[data-theme] .calx .cc.done i,html[data-theme] .calx .cc.todo i{color:#40554a!important}
-html[data-theme] .tile-cal .calhead,html[data-theme] .tile-cal .ch{color:#fff}
-html[data-theme] .tile-cal .calhead a{color:#fff!important}
+html[data-theme="white"] .tile-cal .calhead,html[data-theme="white"] .tile-cal .ch,html[data-theme="oled"] .tile-cal .calhead,html[data-theme="oled"] .tile-cal .ch{color:#fff}
+html[data-theme="white"] .tile-cal .calhead a,html[data-theme="oled"] .tile-cal .calhead a{color:#fff!important}
 html[data-theme] .cc.fut{opacity:.8}
 html[data-theme] .cc.off{opacity:.75}

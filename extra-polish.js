@@ -37,7 +37,7 @@ button,.btn,.tile,nav.bar a,.tabs a,.chip,.seg button{user-select:none;-webkit-u
 :focus-visible{outline:2px solid var(--g2);outline-offset:2px}
 .btn,.tile,.tabs a,nav.bar a{transition:transform .16s ease,opacity .16s ease}
 .btn:active,.tile:active,.tabs a:active,nav.bar a:active{transform:scale(.97)}
-.tile{border-radius:10px;box-shadow:0 4px 14px -8px rgba(0,0,0,.45);will-change:transform}
+.tile{border-radius:10px;box-shadow:0 4px 14px -8px rgba(0,0,0,.45)}
 .card{border:1px solid var(--line);box-shadow:0 1px 2px rgba(8,22,15,.05),0 14px 28px -22px rgba(8,22,15,.5)}
 input,select,textarea{transition:box-shadow .15s ease,border-color .15s ease}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g2);box-shadow:0 0 0 3px rgba(46,139,87,.22)}
@@ -71,7 +71,8 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       bgLocal: saved && typeof saved.bgLocal === 'boolean' ? saved.bgLocal : !!old.bgLocal,
       bgImg: saved && typeof saved.bgImg === 'string' ? saved.bgImg : (old.bgImg || ''),
       bgFx: saved && typeof saved.bgFx === 'boolean' ? saved.bgFx : old.bgFx !== false,
-      glassOpacity: saved && validOpacity(saved.glassOpacity) ? saved.glassOpacity : 80
+      glassOpacity: saved && validOpacity(saved.glassOpacity) ? saved.glassOpacity : 80,
+      glassText: saved && ['auto', 'dark', 'white'].includes(saved.glassText) ? saved.glassText : 'auto'
     };
     return appearance;
   }
@@ -94,6 +95,33 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     const u = (s.bgImg || '').trim(); if (u) return { id: 'U' + u, url: u };
     return { id: 'D', url: DEF_URI };
   }
+  // data-tone: "dark" = dark panels with white text, "light" = light panels with dark text
+  const photoTones = { D: 'dark' };
+  function applyTone(b) {
+    const choice = preferences().glassText;
+    const tone = choice === 'white' ? 'dark' : choice === 'dark' ? 'light' : photoTones[b.id];
+    document.documentElement.setAttribute('data-tone', tone || 'light');
+    if (!tone) sampleTone(b);
+  }
+  function sampleTone(b) {
+    photoTones[b.id] = 'light';
+    const img = new Image();
+    img.onload = function () {
+      try {
+        const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 16, 16);
+        const d = x.getImageData(0, 0, 16, 16).data;
+        const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) sum += .2126 * lin(d[i]) + .7152 * lin(d[i + 1]) + .0722 * lin(d[i + 2]);
+        // 0.18 is where black and white text have equal contrast
+        photoTones[b.id] = sum / (d.length / 4) > .18 ? 'light' : 'dark';
+      } catch (e) { return; } // unreadable (e.g. cross-origin): keep dark text on light panels
+      if (chosenBg().id === b.id) applyTone(b);
+    };
+    if (!/^data:/.test(b.url)) img.crossOrigin = 'anonymous';
+    img.src = b.url;
+  }
   function applyBg() {
     ensureLayer();
     const s = preferences(), b = chosenBg();
@@ -101,6 +129,7 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     document.body.classList.toggle('no-fx', s.bgFx === false);
     document.documentElement.setAttribute('data-theme', s.theme);
     document.documentElement.style.setProperty('--glass-opacity', String(s.glassOpacity / 100));
+    applyTone(b);
   }
 
   let rt = null;
@@ -159,6 +188,10 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     if (!['glass', 'oled', 'white'].includes(theme)) return;
     if (savePreferences({ theme: theme })) U.render();
   };
+  U.actions.appearanceText = function (choice) {
+    if (!['auto', 'dark', 'white'].includes(choice)) return;
+    if (savePreferences({ glassText: choice })) U.render();
+  };
   U.actions.appearanceUrl = function () {
     const value = prompt('Background image URL (blank = built-in scene)', preferences().bgImg);
     if (value === null) return;
@@ -203,6 +236,9 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       + '<div class="field"><label for="glass-opacity">Glassy panel opacity: <output id="glass-opacity-value" for="glass-opacity">' + p.glassOpacity + '%</output></label>'
       + '<input id="glass-opacity" type="range" min="0" max="100" step="1" value="' + p.glassOpacity + '" aria-valuetext="' + p.glassOpacity + '%">'
       + '<small>0% is transparent; 100% is opaque. Low opacity can make text harder to read.</small></div>'
+      + '<div class="field"><label>Glassy text colour</label><div class="row">'
+      + [['auto', 'Auto'], ['dark', 'Dark text'], ['white', 'White text']].map(o => '<button class="btn ' + (p.glassText === o[0] ? '' : 'sec') + ' sm" data-act="appearanceText" data-arg="' + o[0] + '" aria-pressed="' + (p.glassText === o[0]) + '">' + o[1] + '</button>').join('')
+      + '</div><small>Auto picks the colour from your photo.</small></div>'
       + '<button class="btn sec sm" data-act="appearanceFx">Frost effects: ' + (p.bgFx ? 'On' : 'Off') + '</button></div>'
       + '<div class="card"><h3>Backup</h3>'
       + (android ? '<p>Android can back up farm data to the Google account configured for device backup. Uploads are scheduled by Android, usually while charging, idle and on Wi-Fi; they are not immediate or guaranteed. Enable Google backup in Android settings.</p>'

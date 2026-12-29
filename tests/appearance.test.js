@@ -112,6 +112,20 @@ test('slider previews the full range and saves on release without rerendering', 
   assert.deepEqual(restored.app.S.settings, {});
 });
 
+test('glassy text colour can be overridden and is remembered', () => {
+  const { app, store, document } = setup();
+  app.ui.render();
+  assert.equal(document.documentElement['data-tone'], 'dark');
+  app.ui.actions.appearanceText('dark');
+  app.ui.render();
+  assert.equal(document.documentElement['data-tone'], 'light');
+  app.ui.actions.appearanceText('purple');
+  assert.equal(JSON.parse(store['farm.appearance.v1']).glassText, 'dark');
+  const restored = setup({}, store);
+  restored.app.ui.render();
+  assert.equal(restored.document.documentElement['data-tone'], 'light');
+});
+
 test('invalid saved or submitted opacity is rejected and failed saves restore the prior value', () => {
   const { app, document, dispatch, localStorage, output } = setup({}, { 'farm.appearance.v1': '{"glassOpacity":101}' });
   app.ui.render();
