@@ -170,7 +170,7 @@
 
   // ------------------------------------------------------------------ shell, router and events
   const NAV = { operator: [['today', '\u2600\ufe0f', 'Today'], ['log', '\ud83d\udcd2', 'Log'], ['money', '\ud83d\udcb0', 'Money'], ['tasks', '\u2705', 'Tasks']],
-                manager: [['dash', '\ud83d\udcca', 'Dashboard'], ['today', '\u2600\ufe0f', 'Today'], ['money', '\ud83d\udcb0', 'Money'], ['review', '\ud83d\udccb', 'Review'], ['settings', '\u2699\ufe0f', 'Settings']] };
+                manager: [['dash', '\ud83d\udcca', 'Dashboard'], ['today', '\u2600\ufe0f', 'Today'], ['log', '\ud83d\udcd2', 'Log'], ['money', '\ud83d\udcb0', 'Money'], ['review', '\ud83d\udccb', 'Review'], ['settings', '\u2699\ufe0f', 'Settings']] };
   function route() { const p = (location.hash || '').replace(/^#\/?/, '').split('/'); return { name: p[0] || '', sub: p[1] || '', arg: p[2] || '' }; }
   U.render = function () {
     const app = document.getElementById('app'); if (!App.S) return;

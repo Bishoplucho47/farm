@@ -51,12 +51,19 @@
     catch (e) { App.toast('Could not restore: snapshot data is invalid'); return; }
     if (!restored || !restored.settings || !restored.fin || !restored.ops) { App.toast('Could not restore: snapshot data is incomplete'); return; }
     if (snapshot('Before restoring snapshot') === null) return;
+    if (typeof App.normalizeState === 'function') {
+      try { restored = App.normalizeState(restored); }
+      catch (e) { App.toast('Could not restore: snapshot data is incomplete'); return; }
+    }
     const currentSettings = App.S && App.S.settings;
     if (currentSettings) {
       restored.settings.pinHash = currentSettings.pinHash;
       restored.settings.lockOn = currentSettings.lockOn;
+      if (currentSettings.gist) restored.settings.gist = JSON.parse(JSON.stringify(currentSettings.gist));
     }
     App.S = restored;
+    App.live = null;
+    try { localStorage.removeItem('farm.live.v1'); } catch (e) {}
     App.save(); App.toast('Restored'); U.render();
   };
 
