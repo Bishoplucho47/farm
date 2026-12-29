@@ -76,7 +76,7 @@
   App.liveDaily = function () { return Object.assign({}, App.S.live.obs || {}, (App.live && App.live.daily) || {}); };
   App.fetchWeather = async function (force) {
     const S = App.S; if (!S.ops.useLive) return;
-    if (!force && App.live && Date.now() - App.live.t < 25 * 60 * 1000) return;
+    if (!force && App.live && Date.now() - App.live.t < 4 * 60 * 1000) return;
     const base = 'https://api.open-meteo.com/v1/forecast?latitude=' + S.settings.lat + '&longitude=' + S.settings.lon;
     const tail = '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,weather_code&past_days=14&forecast_days=8&timezone=Africa%2FDar_es_Salaam';
     try {
@@ -96,15 +96,15 @@
       App.emit();
     }
   };
-  App.fetchFx = async function () {
-    const fin = App.S.fin; if (fin.market.auto === false) return;
-    if (fin.market.fxAt && Date.now() - fin.market.fxAt < 6 * 3600 * 1000) return;
+  App.fetchFx = async function (force) {
+    const fin = App.S.fin; if (!force && fin.market.auto === false) return;
+    if (!force && fin.market.fxAt && Date.now() - fin.market.fxAt < 10 * 60 * 1000) return;
     try {
       const r = await fetch('https://open.er-api.com/v6/latest/GBP'); if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json(); if (!j.rates) throw new Error('no rates');
       ['TZS', 'KES', 'UGX', 'RWF', 'USD'].forEach(c => { if (j.rates[c]) fin.market.fx[c] = Math.round(j.rates[c] * 100) / 100; });
-      fin.market.fxAt = Date.now(); App.touchSection('fin'); App.save(true); App.emit();
-    } catch (e) { fin.market.fxErr = String(e.message || e); }
+      fin.market.fxAt = Date.now(); delete fin.market.fxErr; App.touchSection('fin'); App.save(true); App.emit();
+    } catch (e) { fin.market.fxErr = String(e.message || e); App.emit(); }
   };
 
   // ------------------------------------------------------------------ GitHub Gist sync (optional, shares data between phones)

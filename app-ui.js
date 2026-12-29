@@ -234,9 +234,12 @@
 
   function boot() {
     if (!App.S) { U.welcome(); return; }
-    U.render(); App.fetchWeather(); App.fetchFx();
-    clearInterval(U._iv); U._iv = setInterval(() => { App.fetchWeather(); App.fetchFx(); }, 30 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { App.fetchWeather(); U.render(); } });
+    U.render(); App.fetchWeather(); App.fetchFx(); if (App.fetchPrices) App.fetchPrices();
+    clearInterval(U._iv); U._iv = setInterval(() => { App.fetchWeather(); App.fetchFx(); if (App.fetchPrices) App.fetchPrices(); }, 5 * 60 * 1000);
+    if (!U._visibilityHandler) {
+      U._visibilityHandler = () => { if (!document.hidden && App.S) { App.fetchWeather(); App.fetchFx(); if (App.fetchPrices) App.fetchPrices(); U.render(); } };
+      document.addEventListener('visibilitychange', U._visibilityHandler);
+    }
     if (App.S.settings.gist.auto && App.S.settings.gist.token) App.syncNow();
   }
   U.boot = boot;
