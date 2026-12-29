@@ -176,7 +176,7 @@
     const app = document.getElementById('app'); if (!App.S) return;
     const y = window.scrollY, r = route(); C = App.calc(); App.C = C;
     const role = App.role, nav = NAV[role]; let name = r.name;
-    if (!name || !nav.some(n => n[0] === name) && name !== 'day' && name !== 'health') name = nav[0][0];
+    if (!name || !nav.some(n => n[0] === name) && name !== 'day' && name !== 'log' && name !== 'health') name = nav[0][0];
     let body = '';
     try {
       if (name === 'day') body = U.views.day(C, r.sub || C.today);
