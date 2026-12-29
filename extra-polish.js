@@ -1,4 +1,4 @@
-/* extra-polish.js v2 - smooth motion, glass surfaces, chilli-farm backdrop, frost pulses, photo upload */
+/* extra-polish.js - glass surfaces, background photo and app settings */
 (function (root) {
   'use strict';
   const App = root.App, U = App.ui, E = App.esc;
@@ -30,16 +30,6 @@ body{background:transparent;-webkit-tap-highlight-color:transparent;padding-bott
 #fxbg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transform:translateZ(0)}
 #app{position:relative;z-index:1}
 #fxbg .fxsky{position:absolute;inset:-2%;background-size:cover;background-position:center 62%}
-#fxbg .fxfrost{position:absolute;inset:0;opacity:.5;will-change:opacity;background:radial-gradient(60% 40% at 12% 8%,rgba(255,255,255,.20),transparent 60%),radial-gradient(50% 35% at 88% 14%,rgba(205,240,255,.15),transparent 60%),radial-gradient(75% 55% at 50% 104%,rgba(160,225,255,.13),transparent 65%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 40%,rgba(0,0,0,.26))}
-#fxbg .fxfrost::before{content:"";position:absolute;inset:0;opacity:.32;background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.85) 0 1px,transparent 1.6px),radial-gradient(circle at 70% 65%,rgba(255,255,255,.6) 0 .9px,transparent 1.4px);background-size:150px 150px,200px 200px;background-position:0 0,50px 70px}
-#fxbg .fxglow{position:absolute;inset:0;opacity:0;transition:opacity .32s ease;background:linear-gradient(180deg,rgba(215,245,255,.16),transparent 55%)}
-body.fx-pulse #fxbg .fxfrost{animation:frostPulse 1s ease-out}
-body.fx-pulse #fxbg .fxglow{opacity:1;transition:opacity .1s ease}
-body.fx-soft #fxbg .fxfrost{animation:frostSoft .6s ease-out}
-body.fx-soft #fxbg .fxglow{opacity:.45;transition:opacity .15s ease}
-@keyframes frostPulse{0%{opacity:.5}18%{opacity:.95}60%{opacity:.78}100%{opacity:.5}}
-@keyframes frostSoft{0%{opacity:.5}45%{opacity:.78}100%{opacity:.5}}
-body.no-fx #fxbg .fxfrost,body.no-fx #fxbg .fxglow{animation:none!important}
 :root{--card:rgba(255,255,255,.90)}
 @media (prefers-color-scheme:dark){:root{--card:rgba(23,35,28,.88)}}
 button,.btn,.tile,a,nav.bar a,.tabs a,.cc,.seg button{touch-action:manipulation}
@@ -66,7 +56,10 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
 `;
   const sEl = document.createElement('style'); sEl.textContent = CSS; document.head.appendChild(sEl);
 
-  let layer, sky, frost, glow, localBg = null, localBgRead = false, localBgVersion = 0, appearance = null;
+  let layer, sky, localBg = null, localBgRead = false, localBgVersion = 0, appearance = null;
+  function validOpacity(value) {
+    return Number.isInteger(value) && value >= 0 && value <= 100;
+  }
   function preferences() {
     if (appearance) return appearance;
     const old = (App.S && App.S.settings) || {};
@@ -78,7 +71,7 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       bgLocal: saved && typeof saved.bgLocal === 'boolean' ? saved.bgLocal : !!old.bgLocal,
       bgImg: saved && typeof saved.bgImg === 'string' ? saved.bgImg : (old.bgImg || ''),
       bgFx: saved && typeof saved.bgFx === 'boolean' ? saved.bgFx : old.bgFx !== false,
-      glassOpacity: saved && [75, 80, 85, 90, 95].includes(saved.glassOpacity) ? saved.glassOpacity : 80
+      glassOpacity: saved && validOpacity(saved.glassOpacity) ? saved.glassOpacity : 80
     };
     return appearance;
   }
@@ -93,9 +86,7 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     if (layer) return;
     layer = document.createElement('div'); layer.id = 'fxbg';
     sky = document.createElement('div'); sky.className = 'fxsky';
-    frost = document.createElement('div'); frost.className = 'fxfrost';
-    glow = document.createElement('div'); glow.className = 'fxglow';
-    layer.appendChild(sky); layer.appendChild(frost); layer.appendChild(glow); document.body.appendChild(layer);
+    layer.appendChild(sky); document.body.appendChild(layer);
   }
   function chosenBg() {
     const s = preferences();
@@ -112,24 +103,11 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
     document.documentElement.style.setProperty('--glass-opacity', String(s.glassOpacity / 100));
   }
 
-  let pT = null, pL = 0;
-  function pulse(kind) {
-    if (document.body.classList.contains('no-fx')) return;
-    const now = Date.now(); if (now - pL < 200) return; pL = now;
-    const b = document.body, cls = kind === 'soft' ? 'fx-soft' : 'fx-pulse';
-    b.classList.remove('fx-pulse', 'fx-soft'); void b.offsetWidth; b.classList.add(cls);
-    clearTimeout(pT); pT = setTimeout(function () { b.classList.remove(cls); }, kind === 'soft' ? 700 : 1100);
-  }
-  function wrapHard(obj, name) { const f = obj[name]; if (typeof f !== 'function' || f.__pw) return; const w = function () { pulse('hard'); return f.apply(this, arguments); }; w.__pw = 1; obj[name] = w; }
-  wrapHard(App, 'fetchWeather'); wrapHard(App, 'fetchFx'); wrapHard(App, 'syncNow');
-  let savePulseT = null;
-  (function () { const f = App.save; if (typeof f !== 'function' || f.__pw) return; const w = function () { const r = f.apply(this, arguments); clearTimeout(savePulseT); savePulseT = setTimeout(function () { pulse('soft'); }, 550); return r; }; w.__pw = 1; App.save = w; })();
   let rt = null;
   window.addEventListener('hashchange', function () {
-    pulse('hard'); const b = document.body; b.classList.remove('route-anim'); void b.offsetWidth; b.classList.add('route-anim');
+    const b = document.body; b.classList.remove('route-anim'); void b.offsetWidth; b.classList.add('route-anim');
     clearTimeout(rt); rt = setTimeout(function () { b.classList.remove('route-anim'); }, 320);
   });
-  document.addEventListener('change', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('#app')) pulse('soft'); }, true);
   document.addEventListener('click', function (ev) {
     if (ev.target.closest && ev.target.closest('[data-act],a,nav.bar a') && navigator.vibrate && matchMedia('(pointer:coarse)').matches) { try { navigator.vibrate(5); } catch (e) {} }
   }, true);
@@ -191,11 +169,25 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
   U.actions.appearanceFx = function () {
     if (savePreferences({ bgFx: !preferences().bgFx })) U.render();
   };
-  U.actions.appearanceOpacity = function (arg, el) {
-    const value = Number(el && el.value);
-    if (![75, 80, 85, 90, 95].includes(value)) return;
-    if (savePreferences({ glassOpacity: value })) U.render();
-  };
+  function showOpacity(value, input) {
+    document.documentElement.style.setProperty('--glass-opacity', String(value / 100));
+    input.value = String(value);
+    input.setAttribute('aria-valuetext', value + '%');
+    const output = document.getElementById('glass-opacity-value');
+    if (output) output.textContent = value + '%';
+  }
+  document.addEventListener('input', function (ev) {
+    const input = ev.target;
+    if (!input || input.id !== 'glass-opacity') return;
+    const value = Number(input.value);
+    if (validOpacity(value)) showOpacity(value, input);
+  });
+  document.addEventListener('change', function (ev) {
+    const input = ev.target;
+    if (!input || input.id !== 'glass-opacity') return;
+    const value = Number(input.value);
+    if (!validOpacity(value) || !savePreferences({ glassOpacity: value })) showOpacity(preferences().glassOpacity, input);
+  });
   U.actions.appBackup = function () { App.exportJson(); };
   U.views.app = function () {
     const p = preferences();
@@ -208,9 +200,9 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
       + (p.bgLocal ? '<button class="btn warn sm" data-act="bgClear">Remove photo</button>' : '')
       + '<button class="btn sec sm" data-act="appearanceUrl">Set image URL</button></div>'
       + '<p class="mut">' + (p.bgLocal ? 'Using a photo stored on this phone.' : p.bgImg ? 'Using the saved image URL.' : 'Using the built-in background.') + ' Photos stay on this phone and are not included in farm backups.</p>'
-      + '<div class="field"><label for="glass-opacity">Glassy panel opacity</label><select id="glass-opacity" data-act="appearanceOpacity">'
-      + [75, 80, 85, 90, 95].map(value => '<option value="' + value + '"' + (value === p.glassOpacity ? ' selected' : '') + '>' + value + '%</option>').join('')
-      + '</select><small>Lower opacity shows more of the photo. Applies to the glassy theme.</small></div>'
+      + '<div class="field"><label for="glass-opacity">Glassy panel opacity: <output id="glass-opacity-value" for="glass-opacity">' + p.glassOpacity + '%</output></label>'
+      + '<input id="glass-opacity" type="range" min="0" max="100" step="1" value="' + p.glassOpacity + '" aria-valuetext="' + p.glassOpacity + '%">'
+      + '<small>0% is transparent; 100% is opaque. Low opacity can make text harder to read.</small></div>'
       + '<button class="btn sec sm" data-act="appearanceFx">Frost effects: ' + (p.bgFx ? 'On' : 'Off') + '</button></div>'
       + '<div class="card"><h3>Backup</h3>'
       + (android ? '<p>Android can back up farm data to the Google account configured for device backup. Uploads are scheduled by Android, usually while charging, idle and on Wi-Fi; they are not immediate or guaranteed. Enable Google backup in Android settings.</p>'
@@ -225,5 +217,5 @@ body.route-anim main{animation:fadeUp .26s ease-out both;will-change:transform,o
   U.render = function () {
     applyBg(); render0();
   };
-  window.addEventListener('DOMContentLoaded', function () { setTimeout(function () { applyBg(); pulse('hard'); }, 60); });
+  window.addEventListener('DOMContentLoaded', function () { setTimeout(applyBg, 60); });
 })(window);

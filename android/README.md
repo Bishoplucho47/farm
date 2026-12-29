@@ -12,4 +12,4 @@ The APK must use the same package name and signing key as the installed app to u
 
 The app's data is separate from the website's browser storage. Export a backup from the website and restore it in the Android app when migrating. Export backups regularly: uninstalling the app deletes its local data.
 
-App settings lets each phone select a background photo and adjust glassy panel opacity. The photo appears with the glassy theme; the white and OLED themes use solid backgrounds. Appearance settings and photos are not included in farm backups.
+App settings lets each phone select a background photo and adjust glassy panel opacity from 0% to 100%. Frost effects blur only the panels; lower opacity can make text harder to read. The photo appears with the glassy theme; the white and OLED themes use solid backgrounds. Appearance settings and photos are not included in farm backups.

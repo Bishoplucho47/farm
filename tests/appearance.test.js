@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 function setup(initialSettings = {}, initialStore = {}) {
-  const store = { ...initialStore }, nodes = [];
+  const store = { ...initialStore }, nodes = [], listeners = {}, output = {};
   let photo = '';
   const localStorage = {
     getItem: key => store[key] || null,
@@ -26,7 +26,9 @@ function setup(initialSettings = {}, initialStore = {}) {
       style: { setProperty(key, value) { this[key] = value; } },
       setAttribute(key, value) { this[key] = value; }
     },
-    createElement: element, addEventListener() {}
+    createElement: element,
+    addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
+    getElementById(id) { return id === 'glass-opacity-value' ? output : null; }
   };
   class FileReader {
     readAsDataURL(file) { this.result = file.data; this.onload(); }
@@ -44,7 +46,10 @@ function setup(initialSettings = {}, initialStore = {}) {
     window, document, localStorage, FileReader, Image, navigator: { userAgent: '' },
     setTimeout() {}, clearTimeout() {}, matchMedia() { return { matches: false }; }
   });
-  return { app, store, nodes, document };
+  function dispatch(type, target) {
+    for (const handler of listeners[type] || []) handler({ target });
+  }
+  return { app, store, nodes, document, dispatch, output, localStorage };
 }
 
 test('theme changes are stored on the device, not in farm settings', () => {
@@ -76,28 +81,50 @@ test('existing farm appearance remains visible after upgrading', () => {
   assert.match(sky.style.backgroundImage, /OLD/);
 });
 
-test('glass opacity is saved per device, restored and retained when switching themes', () => {
+test('slider previews the full range and saves on release without rerendering', () => {
   const first = setup();
   first.app.ui.render();
   assert.equal(first.document.documentElement.style['--glass-opacity'], '0.8');
-  first.app.ui.actions.appearanceOpacity(null, { value: '75' });
-  assert.equal(first.document.documentElement.style['--glass-opacity'], '0.75');
-  assert.equal(JSON.parse(first.store['farm.appearance.v1']).glassOpacity, 75);
+  const input = { id: 'glass-opacity', value: '0', setAttribute(key, value) { this[key] = value; } };
+  first.dispatch('input', input);
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '0');
+  assert.equal(first.output.textContent, '0%');
+  assert.equal(first.store['farm.appearance.v1'], undefined);
+  first.dispatch('change', input);
+  assert.equal(JSON.parse(first.store['farm.appearance.v1']).glassOpacity, 0);
+  input.value = '37';
+  first.dispatch('input', input);
+  first.dispatch('change', input);
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '0.37');
+  assert.equal(input['aria-valuetext'], '37%');
+  input.value = '100';
+  first.dispatch('input', input);
+  first.dispatch('change', input);
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '1');
+  assert.equal(JSON.parse(first.store['farm.appearance.v1']).glassOpacity, 100);
   first.app.ui.actions.appearanceTheme('oled');
   first.app.ui.actions.appearanceTheme('glass');
-  assert.equal(first.document.documentElement.style['--glass-opacity'], '0.75');
+  assert.equal(first.document.documentElement.style['--glass-opacity'], '1');
   const restored = setup({}, first.store);
   restored.app.ui.render();
-  assert.equal(restored.document.documentElement.style['--glass-opacity'], '0.75');
-  assert.match(restored.app.ui.views.app(), /value="75" selected/);
+  assert.equal(restored.document.documentElement.style['--glass-opacity'], '1');
+  assert.match(restored.app.ui.views.app(), /type="range" min="0" max="100" step="1" value="100"/);
   assert.deepEqual(restored.app.S.settings, {});
 });
 
-test('invalid saved or submitted opacity cannot make the page unreadable', () => {
-  const { app, store, document } = setup({}, { 'farm.appearance.v1': '{"glassOpacity":0}' });
+test('invalid saved or submitted opacity is rejected and failed saves restore the prior value', () => {
+  const { app, document, dispatch, localStorage, output } = setup({}, { 'farm.appearance.v1': '{"glassOpacity":101}' });
   app.ui.render();
   assert.equal(document.documentElement.style['--glass-opacity'], '0.8');
-  app.ui.actions.appearanceOpacity(null, { value: '0' });
+  const input = { id: 'glass-opacity', value: '101', setAttribute() {} };
+  dispatch('change', input);
   assert.equal(document.documentElement.style['--glass-opacity'], '0.8');
-  assert.equal(JSON.parse(store['farm.appearance.v1']).glassOpacity, 0);
+  assert.equal(input.value, '80');
+  input.value = '0';
+  dispatch('input', input);
+  localStorage.setItem = () => { throw new Error('storage full'); };
+  dispatch('change', input);
+  assert.equal(document.documentElement.style['--glass-opacity'], '0.8');
+  assert.equal(input.value, '80');
+  assert.equal(output.textContent, '80%');
 });
