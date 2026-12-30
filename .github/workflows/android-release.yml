@@ -1,0 +1,52 @@
+name: Android test release
+
+on:
+  push:
+    tags: ['android-v*-test.*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SDK components
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      - name: Prepare signing key
+        id: key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_ALIAS" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/farm.jks"
+            printf '%s' "$KS_PASS" > "$RUNNER_TEMP/pass.txt"
+            echo "alias=$KS_ALIAS" >> "$GITHUB_OUTPUT"
+            echo "signed=release" >> "$GITHUB_OUTPUT"
+          else
+            printf 'testing-only' > "$RUNNER_TEMP/pass.txt"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/farm.jks" -alias farmtest -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass testing-only -keypass testing-only -dname "CN=Farm Manager test"
+            echo "alias=farmtest" >> "$GITHUB_OUTPUT"
+            echo "signed=temporary" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build APK
+        env:
+          ANDROID_KEYSTORE: ${{ runner.temp }}/farm.jks
+          ANDROID_KEY_ALIAS: ${{ steps.key.outputs.alias }}
+          ANDROID_KEY_PASSWORD_FILE: ${{ runner.temp }}/pass.txt
+        run: sh android/build.sh
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.key.outputs.signed }}
+        run: |
+          NOTE="Test build from $GITHUB_SHA."
+          if [ "$SIGNED" = temporary ]; then
+            NOTE="$NOTE Signed with a temporary key: it cannot update an app installed from earlier releases. Export a backup from the old app, uninstall it, install this, then restore."
+          fi
+          gh release create "$GITHUB_REF_NAME" android/build/farm-manager.apk \
+            --prerelease --title "Farm Manager Android ${GITHUB_REF_NAME#android-v} " --notes "$NOTE"
