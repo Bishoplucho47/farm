@@ -4,11 +4,14 @@
   const App = root.App, U = App.ui, E = App.esc, A = U.actions;
   const style = document.createElement('style');
   style.textContent = `
-header.top{position:sticky!important;top:0!important;z-index:30!important;background:var(--g)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 2px 8px rgba(0,0,0,.18)!important;transform:none!important}
-nav.bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 -2px 10px rgba(0,0,0,.12)!important;padding:4px 4px calc(4px + env(safe-area-inset-bottom))!important;z-index:35!important;transform:none!important;display:flex!important;justify-content:space-around!important}
+header.top{position:static!important;background:transparent!important;color:var(--tx)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transform:none!important;justify-content:space-between!important;padding:calc(8px + var(--satop,env(safe-area-inset-top))) calc(14px + var(--saright,env(safe-area-inset-right))) 2px calc(14px + var(--saleft,env(safe-area-inset-left)))!important}
+header.top .syncdot{margin:0!important;width:9px!important;height:9px!important;box-shadow:0 0 0 3px rgba(128,128,128,.14)}
+header.top .syncdot.ok{box-shadow:0 0 0 3px rgba(25,178,97,.18)}
+header.top .rolebtn{background:var(--card)!important;color:var(--mut)!important;border:1px solid var(--line)!important;padding:5px 11px!important;font-size:.74rem!important;box-shadow:none!important}
+nav.bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 -2px 10px rgba(0,0,0,.12)!important;padding:4px 4px calc(4px + var(--sabottom,env(safe-area-inset-bottom)))!important;z-index:35!important;transform:none!important;display:flex!important;justify-content:space-around!important}
 nav.bar a{transition:none!important;transform:none!important;min-height:50px!important;justify-content:center!important}
 nav.bar a:active{transform:none!important}
-body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+body{padding-bottom:calc(92px + var(--sabottom,env(safe-area-inset-bottom)))!important}
 main{padding-bottom:20px!important}
 body.route-anim main{animation:none!important}
 @media(min-width:760px){body{padding-bottom:24px!important}header.top{position:static!important}nav.bar{position:sticky!important;left:auto!important;right:auto!important;bottom:auto!important;top:0!important;border:0!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important;border-radius:0!important;justify-content:flex-start!important;gap:4px!important;padding:6px 14px!important}}

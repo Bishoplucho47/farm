@@ -138,7 +138,7 @@
     const S = App.S, L = App.live, cur = L && L.current, td = L && L.daily && L.daily[C.today], o = C.ops.map[C.today] || { phase: FE.normalFor(S.ops, C.today).phase };
     let h = '<div class="hero"><div class="batt">' + (App.role === 'manager' ? U.battery(C.al.score, C.al.label) : '') + '</div>';
     if (cur && cur.temp !== undefined) h += '<div class="big">' + Math.round(cur.temp) + '&deg;C ' + EMO(cur.code) + '</div><div class="sub">' + E(FE.weatherFromCode(cur.code)) + (cur.rh !== undefined ? ' &middot; humidity ' + Math.round(cur.rh) + '%' : '') + ' &middot; ' + E(S.settings.location) + '</div>';
-    else h += '<div class="big">' + E(S.settings.farmName) + '</div><div class="sub">' + E(S.settings.location) + (L && L.err ? ' &middot; weather offline' : ' &middot; loading weather...') + '</div>';
+    else h += '<div class="big">' + E(S.settings.location || '') + '</div><div class="sub">' + (L && L.err ? 'Weather offline' : 'Loading weather...') + '</div>';
     if (td) h += '<div class="sub" style="margin-top:6px">Today: high ' + Math.round(td.tMax) + '&deg;, low ' + Math.round(td.tMin) + '&deg;, rain ' + (td.rain !== null ? App.fmt(td.rain, 1) + ' mm' : '-') + (td.pop !== null && td.pop !== undefined ? ' (' + td.pop + '% chance)' : '') + ' &middot; crop water use ' + (td.et0 !== null ? App.fmt(td.et0 * S.ops.kc, 1) + ' mm' : '-') + '</div>';
     h += '<div class="sub" style="margin-top:4px">' + E(o.phase) + ' &middot; ' + E(FE.normalFor(S.ops, C.today).focus) + '</div></div>';
     return h + '<div class="card"><h3>Next 8 days</h3>' + U.weatherStrip(C) + '<small class="mut">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Updates every 30 minutes while you are online.</small></div>';
@@ -186,8 +186,10 @@
     const sync = App.syncState, g = App.S.settings.gist;
     const issues = C.al.nodata ? 0 : 0;
     const prevOpen = {}; Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('details') : [], d => { const s = d.querySelector('summary'); if (s) prevOpen[s.textContent] = d.open; });
-    app.innerHTML = '<header class="top"><div class="title"><b>' + E(App.S.settings.farmName) + '</b><small><span class="syncdot ' + (g.token ? sync.status : '') + '"></span>' + (App.live && App.live.ok ? 'Live weather on' : 'Offline mode') + (g.token ? ' &middot; ' + E(sync.msg || 'Sync ready') : '') + '</small></div>'
-      + '<button class="rolebtn" data-act="switchRole">' + (role === 'manager' ? 'Manager' : 'Operator') + ' \u21c5</button></header>'
+    const live = !!(App.live && App.live.ok), dot = g.token && (sync.status === 'error' || sync.status === 'busy') ? sync.status : (live ? 'ok' : '');
+    const dotTip = (live ? 'Live weather on' : 'Offline mode') + (g.token ? ' - ' + (sync.msg || 'Sync ready') : '');
+    app.innerHTML = '<header class="top"><span class="syncdot ' + dot + '" role="img" title="' + E(dotTip) + '" aria-label="' + E(dotTip) + '"></span>'
+      + '<button class="rolebtn" data-act="switchRole" aria-label="Switch role">' + (role === 'manager' ? 'Manager' : 'Operator') + ' \u21c5</button></header>'
       + '<nav class="bar">' + nav.map(n => '<a href="#/' + n[0] + '" class="' + (n[0] === name ? 'on' : '') + '"><span class="ic">' + n[1] + '</span>' + n[2] + '</a>').join('') + '</nav>'
       + '<main>' + (C.today < App.S.ops.seasonStart ? '<div class="banner">The season starts on ' + E(App.dateLabel(App.S.ops.seasonStart)) + '. Set the start date in Settings if this is wrong.</div>' : '') + body + '</main><div id="modal"></div>';
     Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('details') : [], d => { const s = d.querySelector('summary'); if (s && s.textContent in prevOpen) d.open = prevOpen[s.textContent]; });

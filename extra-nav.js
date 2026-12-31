@@ -8,8 +8,8 @@
 
   const style = document.createElement('style');
   style.textContent = `
-nav.bar{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;top:auto!important;width:auto!important;max-width:calc(100vw - 24px)!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;display:flex!important;flex-direction:column-reverse!important;align-items:flex-start!important;justify-content:flex-start!important;gap:6px!important;z-index:35!important;border-radius:0!important;overflow:visible!important}
-nav.bar .navlinks{display:none;flex-direction:column;gap:6px;max-height:calc(100vh - 100px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+nav.bar{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(14px + var(--sabottom,env(safe-area-inset-bottom)))!important;top:auto!important;width:auto!important;max-width:calc(100vw - 24px)!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;display:flex!important;flex-direction:column-reverse!important;align-items:flex-start!important;justify-content:flex-start!important;gap:6px!important;z-index:35!important;border-radius:0!important;overflow:visible!important}
+nav.bar .navlinks{display:none;flex-direction:column;gap:6px;max-height:calc(100vh - 100px - var(--sabottom,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain}
 nav.bar.open .navlinks{display:flex}
 nav.bar .navlinks a{display:flex!important;flex-direction:row!important;background:var(--card)!important;color:var(--tx)!important;border-radius:10px!important;padding:10px 16px 10px 12px!important;min-height:48px!important;box-shadow:0 2px 10px rgba(0,0,0,.22)!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;font-size:.95rem!important;font-weight:700!important;text-decoration:none!important;flex:0 0 auto!important;width:auto!important;transform:none!important;transition:none!important}
 nav.bar .navlinks a.on{background:var(--g)!important;color:#fff!important}
@@ -18,7 +18,7 @@ nav.bar .navtoggle{width:60px;height:60px;min-height:60px;border-radius:6px;back
 nav.bar .navtoggle svg{width:24px;height:24px;display:block}
 nav.bar .navtoggle:active{background:var(--g2)}
 nav.bar .navtoggle:focus-visible,nav.bar .navlinks a:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
-@media(min-width:760px){nav.bar{left:auto!important;right:14px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;align-items:flex-end!important}}
+@media(min-width:760px){nav.bar{left:auto!important;right:14px!important;bottom:calc(14px + var(--sabottom,env(safe-area-inset-bottom)))!important;align-items:flex-end!important}}
 @media print{nav.bar{display:none!important}}`;
   document.head.appendChild(style);
 
