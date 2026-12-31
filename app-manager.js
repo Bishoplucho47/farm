@@ -207,7 +207,7 @@
   A.delSt = i => { App.S.fin.startup.splice(+i, 1); App.touchSection('fin'); App.save(); U.render(); };
   A.exportJson = () => App.exportJson();
   A.syncNow = () => App.syncNow().then(() => U.render());
-  A.setPin = () => { const p = prompt('New manager PIN (digits)'); if (p) { App.S.settings.pinHash = App.hash(p); App.touchSection('settings'); App.save(); App.toast('PIN set'); U.render(); } };
+  A.setPin = () => U.askSecret('New manager PIN', p => { if (p) { App.S.settings.pinHash = App.hash(p); App.touchSection('settings'); App.save(); App.toast('PIN set'); U.render(); } });
   A.clearPin = () => { App.S.settings.pinHash = ''; App.touchSection('settings'); App.save(); U.render(); };
   A.resetUser = () => { if (confirm('Replace everything with your spreadsheet data? Your current entries on this phone will be lost.')) { App.start('user'); U.render(); } };
   A.resetBlank = () => { if (confirm('Replace everything with a blank farm?')) { App.start('blank'); U.render(); } };

@@ -201,18 +201,18 @@
       if (!expected) return switchRole0.apply(this, arguments);
       const remaining = blocked();
       if (remaining) { App.toast('Too many tries. Wait ' + Math.ceil(remaining / 1000) + 's.'); return; }
-      const value = prompt('Manager PIN');
-      if (value === null) return;
-      if (App.hash(value) !== expected) {
-        try {
-          const failures = failOnce();
-          App.toast(failures.n ? 'Wrong PIN' : 'Too many tries - paused');
-        } catch (e) { App.toast('Could not record failed attempt; browser storage is unavailable'); }
-        return;
-      }
-      try { clearFail(); }
-      catch (e) { App.toast('Could not clear login lockout; browser storage is unavailable'); return; }
-      App.setRole('manager'); location.hash = '#/dash'; U.render();
+      U.askSecret('Manager password', value => {
+        if (App.hash(value) !== expected) {
+          try {
+            const failures = failOnce();
+            App.toast(failures.n ? 'Wrong password' : 'Too many tries - paused');
+          } catch (e) { App.toast('Could not record failed attempt; browser storage is unavailable'); }
+          return;
+        }
+        try { clearFail(); }
+        catch (e) { App.toast('Could not clear login lockout; browser storage is unavailable'); return; }
+        App.setRole('manager'); location.hash = '#/dash'; U.render();
+      });
     };
     wrapped.__lockoutGuard = true;
     A.switchRole = wrapped;
@@ -246,13 +246,14 @@
     if (((document.getElementById(id) || {}).value || '').trim().length < 6) return 'Use at least 6 characters.';
   });
   A.setPin = function () {
-    const password = prompt('New manager password (at least 6 characters)');
-    if (!password) return;
-    if (password.trim().length < 6) { App.toast('Use at least 6 characters'); return; }
-    const hash = App.hash(password);
-    App.S.settings.pinHash = hash;
-    localStorage.setItem('farm.lockm', hash);
-    App.touchSection('settings'); App.save(); App.toast('Manager password set'); U.render();
+    U.askSecret('New manager password (at least 6 characters)', password => {
+      if (!password) return;
+      if (password.trim().length < 6) { App.toast('Use at least 6 characters'); return; }
+      const hash = App.hash(password);
+      App.S.settings.pinHash = hash;
+      localStorage.setItem('farm.lockm', hash);
+      App.touchSection('settings'); App.save(); App.toast('Manager password set'); U.render();
+    });
   };
 
   const exportJson0 = App.exportJson;

@@ -28,6 +28,20 @@
   U.tabs = (base, items, cur) => '<div class="tabs">' + items.map(i => '<a href="#/' + base + '/' + i[0] + '" class="' + (i[0] === cur ? 'on' : '') + '">' + E(i[1]) + '</a>').join('') + '</div>';
   U.modal = html => { document.getElementById('modal').innerHTML = html ? '<div class="modal" data-act="closeModalBg"><div class="sheet">' + html + '</div></div>' : ''; };
 
+  // small masked password box (replaces the Android system prompt, which showed typed text on a wide white bar)
+  U.askSecret = function (title, cb) {
+    U.modal('<form class="pinbox" autocomplete="off"><label for="pin_in">' + E(title) + '</label>'
+      + '<input id="pin_in" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'
+      + '<div class="row"><button type="submit" class="btn sp">OK</button><button type="button" class="btn sec" id="pin_x">Cancel</button></div></form>');
+    const m = document.querySelector('#modal .modal'), f = document.querySelector('#modal .pinbox'), i = document.getElementById('pin_in');
+    if (!m || !f) return;
+    m.classList.add('pin');
+    const done = v => { U.modal(''); if (v !== null) cb(v); };
+    f.addEventListener('submit', ev => { ev.preventDefault(); done(i.value); });
+    document.getElementById('pin_x').addEventListener('click', () => done(null));
+    setTimeout(() => i.focus(), 50);
+  };
+
   // ------------------------------------------------------------------ SVG charts (no libraries, work offline)
   U.chart = function (labels, series, o) {
     o = o || {}; const W = 640, H = o.h || 220, L = 46, R = 8, T = 10, B = 28, n = labels.length; if (!n) return '';
@@ -267,8 +281,9 @@
   U.actions.restoreFile = function (a, el) { const f = el.files[0]; if (!f) return; f.text().then(t => { try { App.importJson(t); boot(); } catch (e) { App.toast(e.message); } }); };
   U.actions.switchRole = function () {
     const S = App.S, to = App.role === 'manager' ? 'operator' : 'manager';
-    if (to === 'manager' && S.settings.pinHash) { const p = prompt('Manager PIN'); if (p === null) return; if (App.hash(p) !== S.settings.pinHash) { App.toast('Wrong PIN'); return; } }
-    App.setRole(to); location.hash = '#/' + NAV[to][0][0]; U.render();
+    const go = () => { App.setRole(to); location.hash = '#/' + NAV[to][0][0]; U.render(); };
+    if (to === 'manager' && S.settings.pinHash) { U.askSecret('Manager password', p => { if (App.hash(p) !== S.settings.pinHash) { App.toast('Wrong password'); return; } go(); }); return; }
+    go();
   };
   window.addEventListener('hashchange', () => U.render());
   App.on(() => { if (!document.querySelector('.modal') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) U.render(); });
