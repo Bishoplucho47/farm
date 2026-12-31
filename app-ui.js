@@ -32,13 +32,21 @@
   U.askSecret = function (title, cb) {
     U.modal('<form class="pinbox" autocomplete="off"><label for="pin_in">' + E(title) + '</label>'
       + '<input id="pin_in" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'
-      + '<div class="row"><button type="submit" class="btn sp">OK</button><button type="button" class="btn sec" id="pin_x">Cancel</button></div></form>');
+      + '<div class="pinerr" id="pin_err" style="color:#b3261e;font-size:13px;min-height:16px"></div><div class="row"><button type="submit" id="pin_ok" class="btn sp">OK</button><button type="button" class="btn sec" id="pin_x">Cancel</button></div></form>');
     const m = document.querySelector('#modal .modal'), f = document.querySelector('#modal .pinbox'), i = document.getElementById('pin_in');
     if (!m || !f) return;
     m.classList.add('pin');
-    const done = v => { U.modal(''); if (v !== null) cb(v); };
-    f.addEventListener('submit', ev => { ev.preventDefault(); done(i.value); });
-    document.getElementById('pin_x').addEventListener('click', () => done(null));
+    let busy = false;
+    const submit = ev => {
+      if (ev) ev.preventDefault();
+      if (busy) return; busy = true; setTimeout(() => { busy = false; }, 400);
+      let r;
+      try { r = cb(i.value); } catch (e) { r = 'Something went wrong'; }
+      if (typeof r === 'string') { document.getElementById('pin_err').textContent = r; i.value = ''; i.focus(); App.toast(r); } else U.modal('');
+    };
+    f.addEventListener('submit', submit);
+    document.getElementById('pin_ok').addEventListener('click', submit);
+    document.getElementById('pin_x').addEventListener('click', () => U.modal(''));
     setTimeout(() => i.focus(), 50);
   };
 
@@ -282,7 +290,7 @@
   U.actions.switchRole = function () {
     const S = App.S, to = App.role === 'manager' ? 'operator' : 'manager';
     const go = () => { App.setRole(to); location.hash = '#/' + NAV[to][0][0]; U.render(); };
-    if (to === 'manager' && S.settings.pinHash) { U.askSecret('Manager password', p => { if (App.hash(p) !== S.settings.pinHash) { App.toast('Wrong password'); return; } go(); }); return; }
+    if (to === 'manager' && S.settings.pinHash) { U.askSecret('Manager password', p => { if (App.hash(p) !== S.settings.pinHash) return 'Wrong password'; go(); }); return; }
     go();
   };
   window.addEventListener('hashchange', () => U.render());

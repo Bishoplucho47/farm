@@ -202,15 +202,16 @@
       const remaining = blocked();
       if (remaining) { App.toast('Too many tries. Wait ' + Math.ceil(remaining / 1000) + 's.'); return; }
       U.askSecret('Manager password', value => {
+        const wait = blocked();
+        if (wait) return 'Too many tries. Wait ' + Math.ceil(wait / 1000) + 's.';
         if (App.hash(value) !== expected) {
           try {
             const failures = failOnce();
-            App.toast(failures.n ? 'Wrong password' : 'Too many tries - paused');
-          } catch (e) { App.toast('Could not record failed attempt; browser storage is unavailable'); }
-          return;
+            return failures.n ? 'Wrong password' : 'Too many tries - paused';
+          } catch (e) { return 'Could not record failed attempt; browser storage is unavailable'; }
         }
         try { clearFail(); }
-        catch (e) { App.toast('Could not clear login lockout; browser storage is unavailable'); return; }
+        catch (e) { return 'Could not clear login lockout; browser storage is unavailable'; }
         App.setRole('manager'); location.hash = '#/dash'; U.render();
       });
     };
@@ -247,8 +248,8 @@
   });
   A.setPin = function () {
     U.askSecret('New manager password (at least 6 characters)', password => {
-      if (!password) return;
-      if (password.trim().length < 6) { App.toast('Use at least 6 characters'); return; }
+      if (!password) return 'Enter a password';
+      if (password.trim().length < 6) return 'Use at least 6 characters';
       const hash = App.hash(password);
       App.S.settings.pinHash = hash;
       localStorage.setItem('farm.lockm', hash);
