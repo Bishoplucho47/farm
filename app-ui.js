@@ -58,13 +58,30 @@
   };
 
   // ------------------------------------------------------------------ cashbook modal (used by operators and managers)
+  // day / month / year dropdowns: reliable on every Android WebView, any past or future date
+  U.dateSelects = function (value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '') || /^(\d{4})-(\d{2})-(\d{2})$/.exec(App.today()), y0 = +m[1], now = +App.today().slice(0, 4);
+    const opt = (v, t, sel) => '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + t + '</option>';
+    const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    let ds = '', ms = '', ys = '';
+    for (let i = 1; i <= 31; i++) ds += opt(i, i, i === +m[3]);
+    mons.forEach((n, i) => { ms += opt(i + 1, n, i + 1 === +m[2]); });
+    for (let y = Math.min(y0, now - 10); y <= Math.max(y0, now + 2); y++) ys += opt(y, y, y === y0);
+    return '<div style="display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:8px"><select id="cb_d" data-act="cbdate" aria-label="Day">' + ds + '</select><select id="cb_m" data-act="cbdate" aria-label="Month">' + ms + '</select><select id="cb_y" data-act="cbdate" aria-label="Year">' + ys + '</select></div>'
+      + '<input type="hidden" id="cb_date" value="' + E(m[0]) + '">';
+  };
+  U.actions.cbdate = function () {
+    const v = i => +document.getElementById(i).value, y = v('cb_y'), mo = v('cb_m'), last = new Date(y, mo, 0).getDate(), d = Math.min(v('cb_d'), last);
+    document.getElementById('cb_d').value = d;
+    document.getElementById('cb_date').value = y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  };
   U.cashModal = function (id) {
     const S = App.S, cats = FE.categories(S.fin), e = id ? S.cashbook.find(x => x.id === id) : null;
     const opts = ['<optgroup label="Money in">'].concat(cats.inList.map(c => '<option>' + E(c) + '</option>'), ['</optgroup><optgroup label="Money out">'], cats.outList.map(c => '<option>' + E(c) + '</option>'), ['</optgroup>']).join('');
     const d = e || { date: App.today(), desc: '', category: '', shareholder: '', qty: 1, unit: '' };
     const preset = U.presetCat || ''; U.presetCat = '';
     U.modal('<h2>' + (e ? 'Edit entry' : 'New entry') + '</h2>'
-      + '<div class="field"><label>Date</label><input type="date" id="cb_date" value="' + E(d.date) + '"></div>'
+      + '<div class="field"><label>Date</label>' + U.dateSelects(d.date) + '</div>'
       + '<div class="field"><label>Category</label><select id="cb_cat" data-act="cbcat"><option value="">Pick one...</option>' + opts + '</select></div>'
       + '<div class="field"><label>What was it?</label><input id="cb_desc" value="' + E(d.desc) + '" placeholder="e.g. Pesticide, 20 kg sold to buyer"></div>'
       + '<div class="grid g2"><div class="field"><label>Quantity (blank = 1)</label><input id="cb_qty" type="number" step="any" inputmode="decimal" value="' + E(d.qty === null ? '' : d.qty) + '"></div>'
